@@ -296,6 +296,53 @@ def get_macos_disk_info():
         print(f"Error getting disk info: {e}")
         return {}
 
+def is_virtual_filesystem(fstype, device, mountpoint):
+    """Check if a filesystem is virtual/system and should be excluded."""
+    fstype_lower = fstype.lower() if fstype else ""
+    device_lower = device.lower() if device else ""
+    mountpoint_lower = mountpoint.lower() if mountpoint else ""
+    
+    # Virtual/system filesystem types to exclude
+    virtual_fs_types = {
+        'sysfs', 'proc', 'devtmpfs', 'devpts', 'tmpfs', 'securityfs',
+        'cgroup', 'cgroup2', 'pstore', 'bpf', 'configfs', 'debugfs',
+        'tracefs', 'fusectl', 'binfmt_misc', 'mqueue', 'hugetlbfs',
+        'autofs', 'rpc_pipefs', 'nfsd', 'sunrpc', 'overlay'
+    }
+    
+    # FUSE-based virtual filesystems
+    fuse_virtual = {
+        'fuse.gvfsd-fuse', 'fuse.portal', 'fuse.gvfs-fuse-daemon',
+        'fuse.snapfuse', 'fuse.lxcfs', 'fuse.dbus'
+    }
+    
+    # Check filesystem type
+    if fstype_lower in virtual_fs_types or any(fuse in fstype_lower for fuse in fuse_virtual):
+        return True
+    
+    # Check device names that indicate virtual filesystems
+    virtual_devices = {
+        'none', 'udev', 'tmpfs', 'sysfs', 'proc', 'devpts',
+        'securityfs', 'debugfs', 'configfs', 'fusectl', 'binfmt_misc',
+        'gvfsd-fuse', 'portal', 'overlay'
+    }
+    
+    if device_lower in virtual_devices:
+        return True
+    
+    # Check mount points that are typically system/virtual
+    system_mounts = {
+        '/sys', '/proc', '/dev', '/run', '/tmp', '/var/run',
+        '/sys/kernel', '/proc/sys', '/dev/pts', '/dev/shm',
+        '/run/user', '/snap'
+    }
+    
+    for sys_mount in system_mounts:
+        if mountpoint_lower.startswith(sys_mount):
+            return True
+    
+    return False
+
 def get_physical_drives():
     """Get list of unique physical drives."""
     system = platform.system()
@@ -326,6 +373,10 @@ def get_physical_drives():
         
         for part in psutil.disk_partitions(all=True):
             try:
+                # Skip virtual/system filesystems
+                if is_virtual_filesystem(part.fstype, part.device, part.mountpoint):
+                    continue
+                
                 # Skip non-physical drives on Windows
                 if system == 'Windows' and ('cdrom' in part.opts or part.fstype == ''):
                     continue
@@ -350,6 +401,10 @@ def get_physical_drives():
                 
                 try:
                     usage = psutil.disk_usage(part.mountpoint)
+                    
+                    # Only include drives with meaningful size (> 1MB)
+                    if usage.total < 1024 * 1024:
+                        continue
                     
                     physical_drives.append({
                         'id': len(physical_drives),
@@ -640,6 +695,124 @@ def format_time_human_readable(seconds, abbreviated=False):
     
     return " ".join(parts)
 
+def estimate_write_speed():
+    """
+    Estimate the write speed for the current system.
+    Returns estimated bytes per second based on storage type heuristics.
+    """
+    system = platform.system()
+    
+    # Base estimates in MB/s for different storage types
+    # These are conservative estimates to avoid under-estimating time
+    if system == 'Darwin':  # macOS
+        # Modern Macs typically have SSDs
+        return 200 * 1024 * 1024  # 200 MB/s for SSD
+    elif system == 'Linux':
+        # Mixed environment, assume slower for safety
+        return 100 * 1024 * 1024  # 100 MB/s
+    elif system == 'Windows':
+        # Mixed environment, assume slower for safety
+        return 80 * 1024 * 1024   # 80 MB/s
+    else:
+        # Unknown system, be very conservative
+        return 50 * 1024 * 1024   # 50 MB/s
+
+def benchmark_write_speed(path, test_size=50*1024*1024):  # 50MB test
+    """
+    Perform a quick write speed benchmark to get more accurate estimates.
+    Returns bytes per second, or None if benchmark fails.
+    """
+    try:
+        test_file = os.path.join(path, '.dwipe_speed_test.tmp')
+        
+        # Generate test data
+        test_data = os.urandom(min(test_size, 10*1024*1024))  # Max 10MB chunks
+        chunks_needed = test_size // len(test_data)
+        
+        start_time = time.time()
+        
+        with open(test_file, 'wb') as f:
+            for _ in range(chunks_needed):
+                f.write(test_data)
+                f.flush()
+        
+        # Force sync to ensure data is written to disk
+        try:
+            os.fsync(f.fileno())
+        except:
+            pass
+        
+        end_time = time.time()
+        
+        # Clean up test file
+        try:
+            os.remove(test_file)
+        except:
+            pass
+        
+        elapsed = end_time - start_time
+        if elapsed > 0:
+            return test_size / elapsed
+        else:
+            return None
+            
+    except Exception:
+        return None
+
+def estimate_operation_time(data_size, passes=1, include_benchmark=True, path=None):
+    """
+    Estimate the total time for a wiping operation.
+    
+    Args:
+        data_size: Size in bytes to be wiped
+        passes: Number of passes
+        include_benchmark: Whether to run a quick benchmark for better accuracy
+        path: Path where the operation will occur (for benchmarking)
+    
+    Returns:
+        Dictionary with estimated times and details
+    """
+    # Start with system-based estimate
+    estimated_speed = estimate_write_speed()
+    
+    # Try to get a more accurate speed through benchmarking
+    if include_benchmark and path and is_path_writable(path):
+        print(f"{YELLOW}Running quick write speed test...{RESET}")
+        try:
+            benchmark_speed = benchmark_write_speed(path)
+            if benchmark_speed:
+                # Use the benchmark speed but apply a safety factor
+                estimated_speed = benchmark_speed * 0.8  # 20% safety margin
+                print(f"{GREEN}Benchmark complete: {format_size(int(benchmark_speed))}/s{RESET}")
+            else:
+                print(f"{YELLOW}Benchmark failed, using system estimates{RESET}")
+        except Exception as e:
+            print(f"{YELLOW}Benchmark error: {e}, using system estimates{RESET}")
+    
+    # Calculate base time for writing the data
+    base_time = data_size / estimated_speed
+    
+    # Add overhead for multiple passes (each pass has some overhead)
+    pass_overhead = 2  # 2 seconds overhead per pass
+    total_time = (base_time * passes) + (pass_overhead * passes)
+    
+    # Add additional overhead for filesystem operations
+    fs_overhead = min(30, total_time * 0.1)  # 10% overhead, max 30 seconds
+    total_time += fs_overhead
+    
+    # Calculate completion time
+    completion_time = time.time() + total_time
+    completion_str = time.strftime("%I:%M %p on %B %d", time.localtime(completion_time))
+    
+    return {
+        'estimated_seconds': total_time,
+        'estimated_human': format_time_human_readable(total_time, abbreviated=False),
+        'estimated_speed': estimated_speed,
+        'completion_time': completion_str,
+        'data_size': data_size,
+        'passes': passes
+    }
+
 def get_confirmation(message, box_style=False):
     """Get user confirmation before proceeding."""
     if box_style:
@@ -845,6 +1018,9 @@ def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, patter
     atexit.register(cleanup_temp_files)
     signal.signal(signal.SIGINT, signal_handler)
     
+    # Get time estimate before showing status
+    time_estimate = estimate_operation_time(free_space, passes, include_benchmark=True, path=root)
+    
     # Enhanced status display
     box_width = 65
     print(f"{CYAN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
@@ -856,11 +1032,14 @@ def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, patter
     print(f"{CYAN}{BRIGHT}║{RESET} Passes: {GREEN}{passes}{' ' * (box_width - 9 - len(str(passes)) + 1)}{CYAN}{BRIGHT}║{RESET}")
     print(f"{CYAN}{BRIGHT}║{RESET} Block size: {GREEN}{format_size(block_size)}{' ' * (box_width - 13 - len(format_size(block_size)) + 1)}{CYAN}{BRIGHT}║{RESET}")
     print(f"{CYAN}{BRIGHT}║{RESET} Pattern: {GREEN}{pattern}{' ' * (box_width - 10 - len(pattern) + 1)}{CYAN}{BRIGHT}║{RESET}")
+    print(f"{CYAN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+    print(f"{CYAN}{BRIGHT}║{RESET} Estimated time: {YELLOW}{time_estimate['estimated_human']}{' ' * (box_width - 17 - len(time_estimate['estimated_human']) + 1)}{CYAN}{BRIGHT}║{RESET}")
+    print(f"{CYAN}{BRIGHT}║{RESET} Completion: {YELLOW}{time_estimate['completion_time']}{' ' * (box_width - 13 - len(time_estimate['completion_time']) + 1)}{CYAN}{BRIGHT}║{RESET}")
     print(f"{CYAN}{BRIGHT}╚═{'═' * box_width}╝{RESET}\n")
     
     # Get confirmation before starting
     if not no_confirm:
-        confirmation_msg = f"About to wipe {free_space_display} of free space on {root}.\nContinue?"
+        confirmation_msg = f"About to wipe {free_space_display} of free space on {root}.\nEstimated time: {time_estimate['estimated_human']}\nExpected completion: {time_estimate['completion_time']}\n\nContinue?"
         if not get_confirmation(confirmation_msg, box_style=True):
             print(f"{RED}Operation aborted by user.{RESET}")
             sys.exit(0)
@@ -1391,6 +1570,16 @@ def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False, pas
             'size_human': "Unknown size"
         }
     
+    # Get time estimate for the full disk operation
+    disk_size = disk_info.get('size', 0)
+    if disk_size == 0:
+        # Try to estimate based on typical disk sizes if we can't get exact size
+        disk_size = 500 * 1024 * 1024 * 1024  # Assume 500GB as fallback
+    
+    # For full disk format, we estimate based on the disk size and multiple operations
+    # (format + wipe + format again)
+    time_estimate = estimate_operation_time(disk_size, passes, include_benchmark=False, path=None)
+    
     # Display warning message
     box_width = 64  # Updated to 64 for consistent alignment
     print(f"{RED}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
@@ -1411,6 +1600,11 @@ def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False, pas
     print(f"{RED}{BRIGHT}║{RESET} Filesystem: {RED}{filesystem.upper()}{RESET}{' ' * (box_width - 12 - len(filesystem.upper()))}{RED}{BRIGHT}║{RESET}")
     if label:
         print(f"{RED}{BRIGHT}║{RESET} Label: {RED}{label}{RESET}{' ' * (box_width - 7 - len(label))}{RED}{BRIGHT}║{RESET}")
+    print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+    
+    # Add time estimate information
+    print(f"{RED}{BRIGHT}║{RESET} Estimated time: {YELLOW}{time_estimate['estimated_human']}{RESET}{' ' * (box_width - 17 - len(time_estimate['estimated_human']))}{RED}{BRIGHT}║{RESET}")
+    print(f"{RED}{BRIGHT}║{RESET} Completion: {YELLOW}{time_estimate['completion_time']}{RESET}{' ' * (box_width - 13 - len(time_estimate['completion_time']))}{RED}{BRIGHT}║{RESET}")
     print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
     
     # Break these warning messages into multiple lines if needed
@@ -1749,6 +1943,9 @@ def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False, pas
                 original_handler = signal.getsignal(signal.SIGINT)
                 signal.signal(signal.SIGINT, signal_handler)
                 
+                # Get time estimate for the wiping operation
+                wipe_time_estimate = estimate_operation_time(free_space, passes, include_benchmark=True, path=mount_point)
+                
                 # Display wiping information
                 passes = passes
                 block_size = 1048576  # 1MB block size
@@ -1763,6 +1960,9 @@ def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False, pas
                 print(f"{CYAN}{BRIGHT}║{RESET} Passes: {GREEN}{passes}{' ' * (box_width - 9 - len(str(passes)) + 1)}{CYAN}{BRIGHT}║{RESET}")
                 print(f"{CYAN}{BRIGHT}║{RESET} Block size: {GREEN}{format_size(block_size)}{' ' * (box_width - 13 - len(format_size(block_size)) + 1)}{CYAN}{BRIGHT}║{RESET}")
                 print(f"{CYAN}{BRIGHT}║{RESET} Pattern: {GREEN}{pattern}{' ' * (box_width - 10 - len(pattern) + 1)}{CYAN}{BRIGHT}║{RESET}")
+                print(f"{CYAN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+                print(f"{CYAN}{BRIGHT}║{RESET} Estimated time: {YELLOW}{wipe_time_estimate['estimated_human']}{' ' * (box_width - 17 - len(wipe_time_estimate['estimated_human']) + 1)}{CYAN}{BRIGHT}║{RESET}")
+                print(f"{CYAN}{BRIGHT}║{RESET} Completion: {YELLOW}{wipe_time_estimate['completion_time']}{' ' * (box_width - 13 - len(wipe_time_estimate['completion_time']) + 1)}{CYAN}{BRIGHT}║{RESET}")
                 print(f"{CYAN}{BRIGHT}╚═{'═' * box_width}╝{RESET}\n")
                 
                 # Start time for overall ETA calculation
