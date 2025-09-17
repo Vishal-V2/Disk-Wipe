@@ -22,6 +22,9 @@ import time
 import platform
 import subprocess
 from pathlib import Path
+import argparse
+import errno
+import re
 
 # Import the original DWipe functions
 sys.path.insert(0, os.path.dirname(__file__))
@@ -30,7 +33,7 @@ from dwipe import (
     format_size, SELECTED_DISK_INFO, check_hpa_dco, remove_hpa_dco, 
     clear_smart_data, secure_erase_enhanced, estimate_operation_time,
     format_time_human_readable, find_writable_path_for_volume, 
-    get_free_space, is_path_writable, parse_size, benchmark_write_speed,
+    get_free_space, is_path_writable, parse_size, 
     clear_drive_cache, handle_remapped_sectors, estimate_write_speed
 )
 
@@ -38,8 +41,8 @@ class DWipeGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("DWipe v1.5 - Secure Data Wiping Tool")
-        self.root.geometry("900x800")
-        self.root.resizable(True, True)
+        self.root.geometry("900x750")
+        self.root.resizable(False, False)
         
         # Configure style
         self.style = ttk.Style()
@@ -68,7 +71,6 @@ class DWipeGUI:
         self.handle_remapped_var = tk.BooleanVar(value=True)
         
         # Benchmark and estimation options
-        self.enable_benchmark_var = tk.BooleanVar(value=True)
         self.show_detailed_progress_var = tk.BooleanVar(value=True)
         
         # Operation mode
@@ -107,9 +109,6 @@ class DWipeGUI:
         
         # Advanced Security Tab
         self.create_advanced_tab()
-        
-        # Benchmark & Performance Tab
-        self.create_performance_tab()
         
         # Log Tab
         self.create_log_tab()
@@ -172,17 +171,13 @@ class DWipeGUI:
         left_buttons = ttk.Frame(button_frame)
         left_buttons.pack(side=tk.LEFT)
         
-        self.wipe_btn = ttk.Button(left_buttons, text=" Wipe Free Space", 
+        self.wipe_btn = ttk.Button(left_buttons, text="Free Space Wipe", 
                                   command=self.wipe_free_space_gui, state=tk.DISABLED)
         self.wipe_btn.pack(side=tk.LEFT, padx=5)
         
-        self.format_btn = ttk.Button(left_buttons, text=" Format Disk", 
+        self.format_btn = ttk.Button(left_buttons, text="Complete secure wipe", 
                                     command=self.format_disk_gui, state=tk.DISABLED)
         self.format_btn.pack(side=tk.LEFT, padx=5)
-        
-        self.benchmark_btn = ttk.Button(left_buttons, text=" Benchmark Speed", 
-                                       command=self.benchmark_drive_speed, state=tk.DISABLED)
-        self.benchmark_btn.pack(side=tk.LEFT, padx=5)
         
         # Right side buttons
         right_buttons = ttk.Frame(button_frame)
@@ -192,9 +187,10 @@ class DWipeGUI:
                                   command=self.stop_operation, state=tk.DISABLED)
         self.stop_btn.pack(side=tk.RIGHT, padx=5)
         
-        self.export_log_btn = ttk.Button(right_buttons, text=" Export Log", 
-                                        command=self.export_log)
-        self.export_log_btn.pack(side=tk.RIGHT, padx=5)
+        # Generate Certificate button (enabled only after successful operation)
+        self.certificate_btn = ttk.Button(right_buttons, text=" Generate Certificate",
+                                         command=self.open_certificate_ui, state=tk.DISABLED)
+        self.certificate_btn.pack(side=tk.RIGHT, padx=5)
         
         # Progress frame
         progress_frame = ttk.LabelFrame(drive_frame, text="Operation Progress")
@@ -252,7 +248,7 @@ class DWipeGUI:
         # Pattern
         ttk.Label(wipe_frame, text="Wiping Pattern:").grid(row=1, column=0, sticky=tk.W, padx=5, pady=5)
         pattern_combo = ttk.Combobox(wipe_frame, textvariable=self.pattern_var, 
-                                   values=["all", "random", "zeros", "ones", "dicks", "haha"], 
+                                   values=["all", "random", "zeroes", "ones", "ticks", "haha"], 
                                    state="readonly", width=15)
         pattern_combo.grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
         
@@ -262,11 +258,11 @@ class DWipeGUI:
         
         def update_pattern_description(*args):
             descriptions = {
-                "all": "Random + zeros + ones (recommended)",
+                "all": "Random + zeroes + ones (recommended)",
                 "random": "Random data pattern",
-                "zeros": "All zeros (0x00)",
+                "zeroes": "All zeros (0x00)",
                 "ones": "All ones (0xFF)",
-                "dicks": "Custom pattern (3===D)",
+                "ticks": "Custom pattern (3===D)",
                 "haha": "Custom pattern (haha-)"
             }
             pattern_desc_label.config(text=descriptions.get(self.pattern_var.get(), ""))
@@ -358,6 +354,7 @@ Note: Some features may require administrative privileges and are platform-depen
         
         # Clear log button
         ttk.Button(log_frame, text="Clear Log", command=self.clear_log).pack(pady=5)
+        ttk.Button(log_frame, text="Save Log", command=self.save_log).pack(pady=5)
         
     def strip_ansi_codes(self, text):
         """Remove ANSI color codes from text for GUI display"""
@@ -425,25 +422,6 @@ Note: Some features may require administrative privileges and are platform-depen
         filter_level = self.log_filter_var.get()
         self.log_message(f"Log filter set to: {filter_level}", "INFO")
     
-    def export_log(self):
-        """Export log with timestamp"""
-        timestamp = time.strftime("%Y%m%d_%H%M%S")
-        filename = filedialog.asksaveasfilename(
-            defaultextension=".txt",
-            initialvalue=f"dwipe_log_{timestamp}.txt",
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
-            title="Export Log File"
-        )
-        if filename:
-            try:
-                with open(filename, 'w') as f:
-                    f.write(f"DWipe Operation Log - {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-                    f.write("=" * 50 + "\n\n")
-                    f.write(self.log_text.get(1.0, tk.END))
-                self.log_message(f"Log exported to {filename}", "SUCCESS")
-            except Exception as e:
-                self.log_message(f"Error exporting log: {e}", "ERROR")
-        
     def refresh_drives(self):
         """Refresh the list of available drives"""
         try:
@@ -490,7 +468,6 @@ Note: Some features may require administrative privileges and are platform-depen
             # Enable buttons
             self.wipe_btn.config(state=tk.NORMAL)
             self.format_btn.config(state=tk.NORMAL)
-            self.benchmark_btn.config(state=tk.NORMAL)
             
             # Update drive details
             self.update_drive_details()
@@ -635,6 +612,7 @@ Filesystem: {self.selected_drive['fstype']}"""
         self.wipe_btn.config(state=tk.DISABLED)
         self.format_btn.config(state=tk.DISABLED)
         self.stop_btn.config(state=tk.NORMAL)
+        self.certificate_btn.config(state=tk.DISABLED)
         
         self.progress_var.set(f"Starting {operation_type} operation...")
         
@@ -687,29 +665,46 @@ Filesystem: {self.selected_drive['fstype']}"""
         except Exception as e:
             self.progress_queue.put(("error", f"Error during wiping: {e}"))
             
+    # def format_thread(self):
+    #     """Thread function for formatting disk"""
+    #     try:
+    #         # Get parameters
+    #         disk_path = self.selected_drive['device']
+    #         filesystem = self.filesystem_var.get()
+    #         label = self.label_var.get() if self.label_var.get() else None
+    #         passes = self.passes_var.get()
+    #         pattern = self.pattern_var.get()
+    #         verify = self.verify_var.get()
+            
+    #         self.progress_queue.put(("log", f"Starting disk format: {disk_path}"))
+    #         self.progress_queue.put(("log", f"Filesystem: {filesystem}, Label: {label or 'None'}"))
+    #         self.progress_queue.put(("log", f"Passes: {passes}, Pattern: {pattern}"))
+            
+    #         # Call the core formatting logic directly without confirmations
+    #         self.perform_disk_format(disk_path, filesystem, label, passes, pattern, verify)
+            
+    #         self.progress_queue.put(("complete", "Disk formatting completed successfully!"))
+            
+    #     except Exception as e:
+    #         self.progress_queue.put(("error", f"Error during formatting: {e}"))
     def format_thread(self):
-        """Thread function for formatting disk"""
         try:
-            # Get parameters
-            disk_path = self.selected_drive['device']
-            filesystem = self.filesystem_var.get()
-            label = self.label_var.get() if self.label_var.get() else None
-            passes = self.passes_var.get()
-            pattern = self.pattern_var.get()
-            verify = self.verify_var.get()
-            
-            self.progress_queue.put(("log", f"Starting disk format: {disk_path}"))
-            self.progress_queue.put(("log", f"Filesystem: {filesystem}, Label: {label or 'None'}"))
-            self.progress_queue.put(("log", f"Passes: {passes}, Pattern: {pattern}"))
-            
-            # Call the core formatting logic directly without confirmations
-            self.perform_disk_format(disk_path, filesystem, label, passes, pattern, verify)
-            
-            self.progress_queue.put(("complete", "Disk formatting completed successfully!"))
-            
+            result = format_disk(
+                self.selected_drive['device'],
+                filesystem=self.filesystem_var.get(),
+                label=self.label_var.get() or None,
+                passes=self.passes_var.get(),
+                no_confirm=True,   # GUI already confirmed!
+                interactive=False, # no CLI prompts
+                log_fn=self.log_message
+            )
+            if result:
+                self.progress_queue.put(("complete", "Disk format completed successfully!"))
+            else:
+                self.progress_queue.put(("error", "Disk format aborted."))
         except Exception as e:
-            self.progress_queue.put(("error", f"Error during formatting: {e}"))
-            
+            self.progress_queue.put(("error", f"Format failed: {e}"))
+
     def stop_operation(self):
         """Stop the current operation"""
         if self.operation_running and self.operation_thread:
@@ -729,8 +724,12 @@ Filesystem: {self.selected_drive['fstype']}"""
         # Update UI
         self.wipe_btn.config(state=tk.NORMAL if self.selected_drive else tk.DISABLED)
         self.format_btn.config(state=tk.NORMAL if self.selected_drive else tk.DISABLED)
-        self.benchmark_btn.config(state=tk.NORMAL if self.selected_drive else tk.DISABLED)
+        # Some builds may not define benchmark button; guard access
+        if hasattr(self, 'benchmark_btn'):
+            self.benchmark_btn.config(state=tk.NORMAL if self.selected_drive else tk.DISABLED)
         self.stop_btn.config(state=tk.DISABLED)
+# ---------------------------------------------------------------------------------
+        # self.certificate_btn.config(state=tk.NORMAL)
         
         self.progress_bar.stop()
         self.progress_bar.config(mode='determinate')
@@ -739,6 +738,9 @@ Filesystem: {self.selected_drive['fstype']}"""
         
         # Clear time estimate display
         self.time_estimate_var.set("")
+        self.speed_info_var.set("")
+        self.pass_progress_var.set("")
+        self.pass_progress_bar['value'] = 0
         
         # Refresh drives to update free space
         self.refresh_drives()
@@ -763,9 +765,42 @@ Filesystem: {self.selected_drive['fstype']}"""
                 elif msg_type == "log":
                     self.log_message(message)
                 elif msg_type == "progress":
-                    # message should be a percentage (0-100)
+                    # # message should be a percentage (0-100)
+                    # self.progress_bar.config(mode='determinate')
+                    # self.progress_bar['value'] = message
                     self.progress_bar.config(mode='determinate')
-                    self.progress_bar['value'] = message
+                    # Convert string like "45% - Formatting simulation" to numeric 45
+                    if isinstance(message, str):
+                        if "%" in message:
+                            try:
+                                percent = float(message.split("%")[0])
+                            except ValueError:
+                                percent = 0
+                        else:
+                            try:
+                                percent = float(message)
+                            except ValueError:
+                                percent = 0
+                        self.progress_bar['value'] = percent
+                        self.progress_var.set(message)   # show text in label
+                    else:
+                        self.progress_bar['value'] = float(message)
+                elif msg_type == "pass_start":
+                    # message: (current_pass, total_passes)
+                    try:
+                        current_pass, total_passes = message
+                        self.pass_progress_var.set(f"Pass {current_pass}/{total_passes}")
+                        self.pass_progress_bar['value'] = 0
+                    except Exception:
+                        pass
+                elif msg_type == "pass_progress":
+                    try:
+                        self.pass_progress_bar['value'] = float(message)
+                    except Exception:
+                        pass
+                elif msg_type == "speed":
+                    # message: formatted speed/time string
+                    self.speed_info_var.set(message)
                 elif msg_type == "time_update":
                     # message should be elapsed time in seconds
                     self.update_progress_with_time(message)
@@ -773,11 +808,26 @@ Filesystem: {self.selected_drive['fstype']}"""
                     self.log_message(message)
                     self.progress_var.set(message)
                     messagebox.showinfo("Success", message)
+                    # Enable certificate button on success
+                    print("Operation complete, trying to enabling certificate button")
+                    try:
+                        time.sleep(1)
+                        # print("Enabling certificate button")
+                        self.certificate_btn.config(state=tk.NORMAL)
+# ---------------------------------------------------------------------------------------------
+                    except Exception:
+                        print("Failed to enable certificate button")
+                        pass
                     self.finish_operation()
                 elif msg_type == "error":
                     self.log_message(f"ERROR: {message}")
                     self.progress_var.set("Error occurred")
                     messagebox.showerror("Error", message)
+                    # Keep certificate disabled on error
+                    try:
+                        self.certificate_btn.config(state=tk.DISABLED)
+                    except Exception:
+                        pass
                     self.finish_operation()
                     
         except queue.Empty:
@@ -899,25 +949,6 @@ Filesystem: {self.selected_drive['fstype']}"""
                               f"Pattern: {preset['pattern']}\n"
                               f"Verify: {preset['verify']}")
 
-    def export_log(self):
-        """Export log with timestamp"""
-        timestamp = time.strftime("%Y%m%d_%H%M%S")
-        filename = filedialog.asksaveasfilename(
-            defaultextension=".txt",
-            initialvalue=f"dwipe_log_{timestamp}.txt",
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
-            title="Export Log File"
-        )
-        if filename:
-            try:
-                with open(filename, 'w') as f:
-                    f.write(f"DWipe Operation Log - {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-                    f.write("=" * 50 + "\n\n")
-                    f.write(self.log_text.get(1.0, tk.END))
-                self.log_message(f"Log exported to {filename}", "SUCCESS")
-            except Exception as e:
-                self.log_message(f"Error exporting log: {e}", "ERROR")
-
     def perform_free_space_wipe(self, root_path, passes, pattern, block_size, verify):
         """Perform free space wiping without confirmations"""
         import tempfile
@@ -933,8 +964,8 @@ Filesystem: {self.selected_drive['fstype']}"""
                     mode = 'ones'
                 elif pattern == 'random':
                     mode = 'random'
-                elif pattern == 'dicks':
-                    mode = 'dicks'
+                elif pattern == 'ticks':
+                    mode = 'ticks'
                 elif pattern == 'haha':
                     mode = 'haha'
                 else:  # 'all' - default with first pass being random
@@ -944,6 +975,7 @@ Filesystem: {self.selected_drive['fstype']}"""
                         mode = {1: 'zeroes', 2: 'ones'}.get(p % 3, 'random')
                 
                 self.progress_queue.put(("log", f"Pass {p+1}/{passes}: filling free space with {mode}"))
+                self.progress_queue.put(("pass_start", (p+1, passes)))
                 
                 # Get free space for this pass
                 free_space = get_free_space(root_path)
@@ -956,27 +988,45 @@ Filesystem: {self.selected_drive['fstype']}"""
                     data = b'\x00' * block_size
                 elif mode == 'ones':
                     data = b'\xFF' * block_size
-                elif mode == 'dicks':
-                    data = b'DICKS' * (block_size // 5) + b'DICKS'[:block_size % 5]
+                elif mode == 'ticks':
+                    pattern_bytes = b'3===D'
+                    data = (pattern_bytes * (block_size // len(pattern_bytes) + 1))[:block_size]
                 elif mode == 'haha':
-                    data = b'HAHA' * (block_size // 4) + b'HAHA'[:block_size % 4]
+                    pattern_bytes = b'haha-'
+                    data = (pattern_bytes * (block_size // len(pattern_bytes) + 1))[:block_size]
                 else:  # random
                     data = os.urandom(block_size)
                 
                 # Write data to fill free space
                 written = 0
                 with open(fname, 'wb') as f:
-                    while written < free_space:
-                        remaining = min(block_size, free_space - written)
-                        if remaining < block_size:
-                            f.write(data[:remaining])
-                        else:
-                            f.write(data)
-                        written += remaining
+                    while True:
+                        try:
+                            # Write a chunk
+                            if mode == 'random':
+                                chunk = os.urandom(block_size)
+                                f.write(chunk)
+                            else:
+                                f.write(data)
+                            written += block_size
+                        except OSError as e:
+                            # Stop on no space left on device
+                            if hasattr(e, 'errno') and e.errno in (errno.ENOSPC, errno.EFBIG):
+                                break
+                            else:
+                                raise
                         
-                        # Update progress
-                        progress = (written / free_space) * 100
-                        self.progress_queue.put(("progress", f"{progress:.1f}% - {format_size(written)}/{format_size(free_space)}"))
+                        # Calculate progress against initial free space
+                        progress = min(100.0, (written / free_space) * 100.0) if free_space > 0 else 0.0
+                        self.progress_queue.put(("progress", f"{progress:.1f}% - {format_size(min(written, free_space))}/{format_size(free_space)}"))
+                        self.progress_queue.put(("pass_progress", progress))
+                        
+                        # Update speed/time approximately twice per second
+                        elapsed = max(1e-6, time.time() - self.operation_start_time)
+                        speed_bps = written / elapsed
+                        speed_str = f"Speed: {format_size(int(speed_bps))}/s"
+                        self.progress_queue.put(("speed", speed_str))
+                        self.progress_queue.put(("time_update", elapsed))
                 
                 # Verify if requested
                 if verify:
@@ -1000,17 +1050,48 @@ Filesystem: {self.selected_drive['fstype']}"""
             raise e
     
     def perform_disk_format(self, disk_path, filesystem, label, passes, pattern, verify):
-        """Perform disk formatting without confirmations"""
-        # This is a simplified version - in production you'd want to call the actual format functions
-        # but bypass the confirmation dialogs
-        self.progress_queue.put(("log", f"WARNING: This would format {disk_path} with {filesystem}"))
-        self.progress_queue.put(("log", "Format operation simulated for safety in GUI mode"))
-        self.progress_queue.put(("log", "To enable real formatting, modify perform_disk_format method"))
-        
-        # Simulate progress
-        for i in range(101):
-            self.progress_queue.put(("progress", f"{i}% - Formatting simulation"))
-            time.sleep(0.01)  # Small delay to show progress
+        """Perform real disk formatting using core format_disk without CLI confirmations"""
+        try:
+            system = platform.system()
+            target = disk_path
+            # On Windows, map selected drive letter to physical disk number expected by core format_disk
+            if system == 'Windows':
+                try:
+                    # If disk_path looks like a drive letter, resolve to disk number
+                    drive_letter = None
+                    if len(disk_path) >= 2 and disk_path[1] == ':':
+                        drive_letter = disk_path[0]
+                    elif self.selected_drive and self.selected_drive.get('mountpoint'):
+                        mp = self.selected_drive['mountpoint']
+                        if len(mp) >= 2 and mp[1] == ':':
+                            drive_letter = mp[0]
+                    if drive_letter:
+                        ps_cmd = f"(Get-Partition -DriveLetter {drive_letter} | Get-Disk).Number"
+                        result = subprocess.check_output(['powershell', '-Command', ps_cmd], stderr=subprocess.STDOUT).decode('utf-8').strip()
+                        # Disk number should be an integer on its own line
+                        num_match = re.search(r"(\d+)", result)
+                        if num_match:
+                            target = num_match.group(1)
+                except Exception as e:
+                    self.progress_queue.put(("log", f"Warning: Could not resolve disk number automatically: {e}"))
+            
+            # Progress start
+            self.progress_queue.put(("status", f"Formatting started: {target} ({filesystem.upper()})"))
+            self.progress_bar = self.progress_bar  # keep reference
+            # Call core formatting (no_confirm=True to suppress CLI dialogs)
+            format_disk(target, filesystem=filesystem, label=label, no_confirm=True, passes=passes, pattern=pattern, verify=verify)
+            
+        except Exception as e:
+            raise e
+
+    def open_certificate_ui(self):
+        """Launch the certificate generator UI in a separate process."""
+        try:
+            script_path = os.path.join(os.path.dirname(__file__), 'generateCert.py')
+            subprocess.Popen([sys.executable, script_path])
+            self.log_message("Opened certificate generator", "SUCCESS")
+        except Exception as e:
+            self.log_message(f"Failed to open certificate UI: {e}", "ERROR")
 
 def main():
     # Ensure virtual environment is set up
@@ -1031,4 +1112,13 @@ def main():
         sys.exit(0)
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--user", type=str, help="User details")
+    args = parser.parse_args()
+    print(args.user)
     main()
+    
+    
+    
+    
+# check line 799 for certificate button enabling

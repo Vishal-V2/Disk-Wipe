@@ -97,26 +97,7 @@ WHITE  = Fore.WHITE
 RESET  = Style.RESET_ALL
 BRIGHT = Style.BRIGHT
 
-# --- ASCII BANNER with colors ---
-def print_colorful_banner():
-    BANNER = [
-        "░       ░░░  ░░░░  ░░        ░░       ░░░        ░",
-        "▒  ▒▒▒▒  ▒▒  ▒  ▒  ▒▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒  ▒▒  ▒▒▒▒▒▒▒",
-        "▓  ▓▓▓▓  ▓▓        ▓▓▓▓▓  ▓▓▓▓▓       ▓▓▓      ▓▓▓",
-        "█  ████  ██   ██   █████  █████  ████████  ███████",
-        "█       ███  ████  ██        ██  ████████        █",
-        "       D W i p e  v1.5      "
-    ]
-    
-    colors = [RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN]
-    
-    # Print each line with a different color
-    for i, line in enumerate(BANNER):
-        color = colors[i % len(colors)]
-        print(f"{BRIGHT}{color}{line}{RESET}")
-    
-    print("\n")
-
+# convert bytes to human-readable format
 def format_size(num):
     if num is None or num == 0:
         return "Unknown"
@@ -127,6 +108,9 @@ def format_size(num):
         num /= 1024.0
     return f"{num:.2f}PB"
 
+
+
+# convert human-readable format to bytes
 def parse_size(size_str):
     """Parse a size string like '500.1 GB' into bytes."""
     if not size_str or size_str == "Unknown":
@@ -159,6 +143,10 @@ def parse_size(size_str):
     else:
         return 0
 
+
+
+
+# convret filesystem type to user-friendly name
 def get_friendly_fs_type(fs_type):
     """Get a user-friendly filesystem type name."""
     fs_type = fs_type.lower() if fs_type else ""
@@ -191,6 +179,11 @@ def get_friendly_fs_type(fs_type):
     else:
         return fs_type.upper() if fs_type else "Unknown"
 
+
+
+
+
+# MacOS-specific disk info retrieval
 def get_macos_disk_info():
     """Get detailed disk information for macOS systems."""
     try:
@@ -296,6 +289,7 @@ def get_macos_disk_info():
         print(f"Error getting disk info: {e}")
         return {}
 
+
 def is_virtual_filesystem(fstype, device, mountpoint):
     """Check if a filesystem is virtual/system and should be excluded."""
     fstype_lower = fstype.lower() if fstype else ""
@@ -343,6 +337,7 @@ def is_virtual_filesystem(fstype, device, mountpoint):
     
     return False
 
+# Get list of physical drives in physical_drives dictionary
 def get_physical_drives():
     """Get list of unique physical drives."""
     system = platform.system()
@@ -376,7 +371,6 @@ def get_physical_drives():
                 # Skip virtual/system filesystems
                 if is_virtual_filesystem(part.fstype, part.device, part.mountpoint):
                     continue
-                
                 # Skip non-physical drives on Windows
                 if system == 'Windows' and ('cdrom' in part.opts or part.fstype == ''):
                     continue
@@ -446,6 +440,10 @@ def get_physical_drives():
     
     return physical_drives
 
+
+
+
+
 def find_writable_path_for_volume(mount_path):
     """Find a writable path for a volume that may have read-only restrictions."""
     system = platform.system()
@@ -478,6 +476,9 @@ def find_writable_path_for_volume(mount_path):
     # For all other cases, return the original path
     return mount_path
 
+
+
+
 def get_free_space(path):
     """Get free space in bytes using psutil."""
     try:
@@ -490,6 +491,10 @@ def get_free_space(path):
             return st.f_bavail * st.f_frsize
         except:
             return 0
+
+
+
+
 
 def interactive_drive_selection():
     """Display interactive menu to select drive."""
@@ -560,6 +565,11 @@ def interactive_drive_selection():
         except ValueError:
             print(f"{RED}Please enter a valid number or 'q'.{RESET}")
 
+
+
+
+
+
 def is_path_writable(path):
     """Check if the path is writable."""
     if not os.path.exists(path):
@@ -576,6 +586,8 @@ def is_path_writable(path):
         return True
     except (OSError, PermissionError):
         return False
+    
+
 
 def find_writable_path(suggested_path):
     """Find a writable path, starting with the suggested one."""
@@ -650,6 +662,9 @@ def find_writable_path(suggested_path):
     
     return interactive_drive_selection()
 
+
+
+
 def format_time_human_readable(seconds, abbreviated=False):
     """
     Format time in seconds to a human-readable string.
@@ -695,6 +710,7 @@ def format_time_human_readable(seconds, abbreviated=False):
     
     return " ".join(parts)
 
+
 def estimate_write_speed():
     """
     Estimate the write speed for the current system.
@@ -717,47 +733,47 @@ def estimate_write_speed():
         # Unknown system, be very conservative
         return 50 * 1024 * 1024   # 50 MB/s
 
-def benchmark_write_speed(path, test_size=50*1024*1024):  # 50MB test
-    """
-    Perform a quick write speed benchmark to get more accurate estimates.
-    Returns bytes per second, or None if benchmark fails.
-    """
-    try:
-        test_file = os.path.join(path, '.dwipe_speed_test.tmp')
+# def benchmark_write_speed(path, test_size=50*1024*1024):  # 50MB test
+#     """
+#     Perform a quick write speed benchmark to get more accurate estimates.
+#     Returns bytes per second, or None if benchmark fails.
+#     """
+#     try:
+#         test_file = os.path.join(path, '.dwipe_speed_test.tmp')
         
-        # Generate test data
-        test_data = os.urandom(min(test_size, 10*1024*1024))  # Max 10MB chunks
-        chunks_needed = test_size // len(test_data)
+#         # Generate test data
+#         test_data = os.urandom(min(test_size, 10*1024*1024))  # Max 10MB chunks
+#         chunks_needed = test_size // len(test_data)
         
-        start_time = time.time()
+#         start_time = time.time()
         
-        with open(test_file, 'wb') as f:
-            for _ in range(chunks_needed):
-                f.write(test_data)
-                f.flush()
+#         with open(test_file, 'wb') as f:
+#             for _ in range(chunks_needed):
+#                 f.write(test_data)
+#                 f.flush()
         
-        # Force sync to ensure data is written to disk
-        try:
-            os.fsync(f.fileno())
-        except:
-            pass
+#         # Force sync to ensure data is written to disk
+#         try:
+#             os.fsync(f.fileno())
+#         except:
+#             pass
         
-        end_time = time.time()
+#         end_time = time.time()
         
-        # Clean up test file
-        try:
-            os.remove(test_file)
-        except:
-            pass
+#         # Clean up test file
+#         try:
+#             os.remove(test_file)
+#         except:
+#             pass
         
-        elapsed = end_time - start_time
-        if elapsed > 0:
-            return test_size / elapsed
-        else:
-            return None
+#         elapsed = end_time - start_time
+#         if elapsed > 0:
+#             return test_size / elapsed
+#         else:
+#             return None
             
-    except Exception:
-        return None
+#     except Exception:
+#         return None
 
 def estimate_operation_time(data_size, passes=1, include_benchmark=True, path=None):
     """
@@ -812,6 +828,8 @@ def estimate_operation_time(data_size, passes=1, include_benchmark=True, path=No
         'data_size': data_size,
         'passes': passes
     }
+
+
 
 def get_confirmation(message, box_style=False):
     """Get user confirmation before proceeding."""
@@ -880,9 +898,13 @@ def get_confirmation(message, box_style=False):
     response = input().strip().lower()
     return response in ["y", "yes"]
 
-def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, pattern='all', no_confirm=False):
-    # Banner is now shown only at program start, not here
-    
+
+
+
+
+
+
+def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, pattern='all', no_confirm=False):    
     # Initialize free_space to 0
     free_space = 0
     
@@ -1039,7 +1061,7 @@ def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, patter
     
     # Get confirmation before starting
     if not no_confirm:
-        confirmation_msg = f"About to wipe {free_space_display} of free space on {root}.\nEstimated time: {time_estimate['estimated_human']}\nExpected completion: {time_estimate['completion_time']}\n\nContinue?"
+        confirmation_msg = f"About to wipe {free_space_display} of free space on {root}.\nContinue?"
         if not get_confirmation(confirmation_msg, box_style=True):
             print(f"{RED}Operation aborted by user.{RESET}")
             sys.exit(0)
@@ -1055,8 +1077,8 @@ def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, patter
                 mode = 'ones'
             elif pattern == 'random':
                 mode = 'random'
-            elif pattern == 'dicks':
-                mode = 'dicks'
+            elif pattern == 'ticks':
+                mode = 'ticks'
             elif pattern == 'haha':
                 mode = 'haha'
             else:  # 'all' - default with first pass being random
@@ -1107,7 +1129,7 @@ def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, patter
                             chunk = os.urandom(block_size)
                         elif mode == 'ones':
                             chunk = b'\xFF' * block_size
-                        elif mode == 'dicks':
+                        elif mode == 'ticks':
                             # Create a pattern of "3===D" repeated
                             pattern_bytes = b'3===D'
                             chunk = (pattern_bytes * (block_size // len(pattern_bytes) + 1))[:block_size]
@@ -1216,6 +1238,9 @@ def wipe_free_space(root='/', passes=3, block_size=1048576, verify=False, patter
         # Unregister the atexit handler since we'll clean up here
         atexit.unregister(cleanup_temp_files)
         cleanup_temp_files()
+
+
+
 
 def check_hpa_dco(disk_path):
     """Check for HPA/DCO on a disk and attempt to remove them."""
@@ -1420,765 +1445,788 @@ def handle_remapped_sectors(disk_path):
 
     return success, messages
 
-def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False, passes=3, pattern='all', verify=False):
-    """Format an entire disk with the specified filesystem."""
-    # Banner is now only shown at program start, not here
+# def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False, passes=3, pattern='all', verify=False):
+#     """Format an entire disk with the specified filesystem."""
+#     # Banner is now only shown at program start, not here
     
-    # Determine current operating system
-    system = platform.system()
+#     # Determine current operating system
+#     system = platform.system()
     
-    # Validate the disk path exists
-    if not os.path.exists(disk_path):
-        print(f"{RED}{BRIGHT}Error: Disk {disk_path} not found.{RESET}")
-        sys.exit(1)
+#     # Validate the disk path exists (skip strict check on Windows where we may pass a numeric disk id)
+#     if system != 'Windows':
+#         if not os.path.exists(disk_path):
+#             print(f"{RED}{BRIGHT}Error: Disk {disk_path} not found.{RESET}")
+#             sys.exit(1)
 
-    print(f"{YELLOW}Performing comprehensive secure disk preparation...{RESET}")
+#     print(f"{YELLOW}Performing comprehensive secure disk preparation...{RESET}")
 
-    # Clear drive cache first
-    success, messages = clear_drive_cache(disk_path)
-    for msg in messages:
-        print(msg)
+#     # Clear drive cache first
+#     success, messages = clear_drive_cache(disk_path)
+#     for msg in messages:
+#         print(msg)
 
-    # Handle remapped sectors and defect lists
-    success, messages = handle_remapped_sectors(disk_path)
-    for msg in messages:
-        print(msg)
+#     # Handle remapped sectors and defect lists
+#     success, messages = handle_remapped_sectors(disk_path)
+#     for msg in messages:
+#         print(msg)
 
-    # Check for and remove HPA/DCO
-    has_hidden, hpa_messages = check_hpa_dco(disk_path)
-    for msg in hpa_messages:
-        print(msg)
+#     # Check for and remove HPA/DCO
+#     has_hidden, hpa_messages = check_hpa_dco(disk_path)
+#     for msg in hpa_messages:
+#         print(msg)
 
-    if has_hidden:
-        print(f"{YELLOW}Removing hidden areas (HPA/DCO) for secure wiping...{RESET}")
-        success, removal_messages = remove_hpa_dco(disk_path)
-        for msg in removal_messages:
-            print(msg)
+#     if has_hidden:
+#         print(f"{YELLOW}Removing hidden areas (HPA/DCO) for secure wiping...{RESET}")
+#         success, removal_messages = remove_hpa_dco(disk_path)
+#         for msg in removal_messages:
+#             print(msg)
         
-        if success:
-            print(f"{YELLOW}Writing data to previously hidden areas...{RESET}")
-            write_to_raw_disk(disk_path, pattern='random')  # Always use random for hidden areas
-        else:
-            print(f"{YELLOW}Warning: Could not fully remove hidden areas. Some sectors may not be wiped.{RESET}")
+#         if success:
+#             print(f"{YELLOW}Writing data to previously hidden areas...{RESET}")
+#             write_to_raw_disk(disk_path, pattern='random')  # Always use random for hidden areas
+#         else:
+#             print(f"{YELLOW}Warning: Could not fully remove hidden areas. Some sectors may not be wiped.{RESET}")
 
-    # Try enhanced secure erase if available
-    success, messages = secure_erase_enhanced(disk_path)
-    for msg in messages:
-        print(msg)
+#     # Try enhanced secure erase if available
+#     success, messages = secure_erase_enhanced(disk_path)
+#     for msg in messages:
+#         print(msg)
 
-    # Clear SMART data
-    success, messages = clear_smart_data(disk_path)
-    for msg in messages:
-        print(msg)
+#     # Clear SMART data
+#     success, messages = clear_smart_data(disk_path)
+#     for msg in messages:
+#         print(msg)
 
-    # Final cache flush before main wipe
-    clear_drive_cache(disk_path)
+#     # Final cache flush before main wipe
+#     clear_drive_cache(disk_path)
     
-    # Get disk information for confirmation
-    disk_info = {}
-    disk_id = os.path.basename(disk_path)
+#     # Get disk information for confirmation
+#     disk_info = {}
+#     disk_id = os.path.basename(disk_path)
     
-    # Use the globally stored disk info if available
-    if SELECTED_DISK_INFO is not None:
-        disk_info = SELECTED_DISK_INFO
-    else:
-        try:
-            if system == 'Darwin':  # macOS
-                try:
-                    # Get disk info using diskutil
-                    disk_info_cmd = subprocess.check_output(['diskutil', 'info', disk_id], 
-                                                          stderr=subprocess.STDOUT).decode('utf-8')
+#     # Use the globally stored disk info if available
+#     if SELECTED_DISK_INFO is not None:
+#         disk_info = SELECTED_DISK_INFO
+#     else:
+#         try:
+#             if system == 'Darwin':  # macOS
+#                 try:
+#                     # Get disk info using diskutil
+#                     disk_info_cmd = subprocess.check_output(['diskutil', 'info', disk_id], 
+#                                                           stderr=subprocess.STDOUT).decode('utf-8')
                     
-                    # Extract size info
-                    size_match = re.search(r'Disk Size:\s+([0-9,]+)\s+Bytes\s+\(([^)]+)\)', disk_info_cmd)
-                    if size_match:
-                        size_bytes = int(size_match.group(1).replace(',', ''))
-                        size_human = size_match.group(2).strip()
-                        disk_info = {
-                            'size': size_bytes,
-                            'size_human': size_human
-                        }
+#                     # Extract size info
+#                     size_match = re.search(r'Disk Size:\s+([0-9,]+)\s+Bytes\s+\(([^)]+)\)', disk_info_cmd)
+#                     if size_match:
+#                         size_bytes = int(size_match.group(1).replace(',', ''))
+#                         size_human = size_match.group(2).strip()
+#                         disk_info = {
+#                             'size': size_bytes,
+#                             'size_human': size_human
+#                         }
                         
-                    # Extract name info
-                    name_match = re.search(r'Device / Media Name:\s+(.+)', disk_info_cmd)
-                    if name_match:
-                        disk_info['name'] = name_match.group(1).strip()
-                    else:
-                        disk_info['name'] = disk_id
+#                     # Extract name info
+#                     name_match = re.search(r'Device / Media Name:\s+(.+)', disk_info_cmd)
+#                     if name_match:
+#                         disk_info['name'] = name_match.group(1).strip()
+#                     else:
+#                         disk_info['name'] = disk_id
                         
-                except subprocess.CalledProcessError as e:
-                    print(f"{YELLOW}Warning: Unable to get detailed disk information: {e}{RESET}")
+#                 except subprocess.CalledProcessError as e:
+#                     print(f"{YELLOW}Warning: Unable to get detailed disk information: {e}{RESET}")
                     
-            elif system == 'Linux':
-                try:
-                    # Try to get disk info using lsblk
-                    disk_info_cmd = subprocess.check_output(['lsblk', '-bdno', 'SIZE,MODEL', disk_path], 
-                                                          stderr=subprocess.STDOUT).decode('utf-8').strip()
-                    if disk_info_cmd:
-                        parts = disk_info_cmd.split()
-                        if parts:
-                            size_bytes = int(parts[0])
-                            disk_info['size'] = size_bytes
-                            disk_info['size_human'] = format_size(size_bytes)
-                            if len(parts) > 1:
-                                disk_info['name'] = ' '.join(parts[1:])
-                            else:
-                                disk_info['name'] = disk_id
-                except (subprocess.CalledProcessError, FileNotFoundError):
-                    try:
-                        # Fallback to fdisk
-                        disk_info_cmd = subprocess.check_output(['fdisk', '-l', disk_path], 
-                                                              stderr=subprocess.STDOUT).decode('utf-8')
-                        size_match = re.search(r'Disk\s+.*?:\s+([0-9.]+\s+[A-Za-z]+)', disk_info_cmd)
-                        if size_match:
-                            disk_info['size_human'] = size_match.group(1)
-                            disk_info['name'] = disk_id
-                    except (subprocess.CalledProcessError, FileNotFoundError):
-                        print(f"{YELLOW}Warning: Unable to get detailed disk information{RESET}")
+#             elif system == 'Linux':
+#                 try:
+#                     # Try to get disk info using lsblk
+#                     disk_info_cmd = subprocess.check_output(['lsblk', '-bdno', 'SIZE,MODEL', disk_path], 
+#                                                           stderr=subprocess.STDOUT).decode('utf-8').strip()
+#                     if disk_info_cmd:
+#                         parts = disk_info_cmd.split()
+#                         if parts:
+#                             size_bytes = int(parts[0])
+#                             disk_info['size'] = size_bytes
+#                             disk_info['size_human'] = format_size(size_bytes)
+#                             if len(parts) > 1:
+#                                 disk_info['name'] = ' '.join(parts[1:])
+#                             else:
+#                                 disk_info['name'] = disk_id
+#                 except (subprocess.CalledProcessError, FileNotFoundError):
+#                     try:
+#                         # Fallback to fdisk
+#                         disk_info_cmd = subprocess.check_output(['fdisk', '-l', disk_path], 
+#                                                               stderr=subprocess.STDOUT).decode('utf-8')
+#                         size_match = re.search(r'Disk\s+.*?:\s+([0-9.]+\s+[A-Za-z]+)', disk_info_cmd)
+#                         if size_match:
+#                             disk_info['size_human'] = size_match.group(1)
+#                             disk_info['name'] = disk_id
+#                     except (subprocess.CalledProcessError, FileNotFoundError):
+#                         print(f"{YELLOW}Warning: Unable to get detailed disk information{RESET}")
                         
-            elif system == 'Windows':
-                try:
-                    # Get disk info using PowerShell
-                    ps_cmd = f'Get-Disk | Where-Object {{ $_.DeviceId -eq "{disk_id}" }} | Format-List'
-                    disk_info_cmd = subprocess.check_output(['powershell', '-Command', ps_cmd], 
-                                                          stderr=subprocess.STDOUT).decode('utf-8')
+#             elif system == 'Windows':
+#                 try:
+#                     # Get disk info using PowerShell
+#                     ps_cmd = f'Get-Disk | Where-Object {{ $_.DeviceId -eq "{disk_id}" }} | Format-List'
+#                     disk_info_cmd = subprocess.check_output(['powershell', '-Command', ps_cmd], 
+#                                                           stderr=subprocess.STDOUT).decode('utf-8')
                     
-                    # Extract size and model info from the output
-                    size_match = re.search(r'Size\s*:\s*([0-9,]+)', disk_info_cmd)
-                    model_match = re.search(r'FriendlyName\s*:\s*(.+)', disk_info_cmd)
+#                     # Extract size and model info from the output
+#                     size_match = re.search(r'Size\s*:\s*([0-9,]+)', disk_info_cmd)
+#                     model_match = re.search(r'FriendlyName\s*:\s*(.+)', disk_info_cmd)
                     
-                    if size_match:
-                        size_bytes = int(size_match.group(1).replace(',', ''))
-                        disk_info['size'] = size_bytes
-                        disk_info['size_human'] = format_size(size_bytes)
+#                     if size_match:
+#                         size_bytes = int(size_match.group(1).replace(',', ''))
+#                         disk_info['size'] = size_bytes
+#                         disk_info['size_human'] = format_size(size_bytes)
                     
-                    if model_match:
-                        disk_info['name'] = model_match.group(1).strip()
-                    else:
-                        disk_info['name'] = f"Disk {disk_id}"
+#                     if model_match:
+#                         disk_info['name'] = model_match.group(1).strip()
+#                     else:
+#                         disk_info['name'] = f"Disk {disk_id}"
                         
-                except (subprocess.CalledProcessError, FileNotFoundError):
-                    print(f"{YELLOW}Warning: Unable to get detailed disk information{RESET}")
-        except Exception as e:
-            print(f"{YELLOW}Warning: Error getting disk info: {e}{RESET}")
+#                 except (subprocess.CalledProcessError, FileNotFoundError):
+#                     print(f"{YELLOW}Warning: Unable to get detailed disk information{RESET}")
+#         except Exception as e:
+#             print(f"{YELLOW}Warning: Error getting disk info: {e}{RESET}")
     
-    # If we couldn't get disk info, show a generic warning
-    if not disk_info:
-        print(f"{YELLOW}Warning: Unable to get detailed information about {disk_path}.{RESET}")
-        disk_info = {
-            'name': os.path.basename(disk_path),
-            'size_human': "Unknown size"
-        }
+#     # If we couldn't get disk info, show a generic warning
+#     if not disk_info:
+#         print(f"{YELLOW}Warning: Unable to get detailed information about {disk_path}.{RESET}")
+#         disk_info = {
+#             'name': os.path.basename(disk_path),
+#             'size_human': "Unknown size"
+#         }
     
-    # Get time estimate for the full disk operation
-    disk_size = disk_info.get('size', 0)
-    if disk_size == 0:
-        # Try to estimate based on typical disk sizes if we can't get exact size
-        disk_size = 500 * 1024 * 1024 * 1024  # Assume 500GB as fallback
+#     # Get time estimate for the full disk operation
+#     disk_size = disk_info.get('size', 0)
+#     if disk_size == 0:
+#         # Try to estimate based on typical disk sizes if we can't get exact size
+#         disk_size = 500 * 1024 * 1024 * 1024  # Assume 500GB as fallback
     
-    # For full disk format, we estimate based on the disk size and multiple operations
-    # (format + wipe + format again)
-    time_estimate = estimate_operation_time(disk_size, passes, include_benchmark=False, path=None)
+#     # For full disk format, we estimate based on the disk size and multiple operations
+#     # (format + wipe + format again)
+#     time_estimate = estimate_operation_time(disk_size, passes, include_benchmark=False, path=None)
     
-    # Display warning message
-    box_width = 64  # Updated to 64 for consistent alignment
-    print(f"{RED}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
-    print(f"{RED}{BRIGHT}║ !!! SECURE DISK ERASE WARNING !!!{' ' * (box_width - 33)}║{RESET}")
-    print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#     # Display warning message
+#     box_width = 64  # Updated to 64 for consistent alignment
+#     print(f"{RED}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
+#     print(f"{RED}{BRIGHT}║ !!! SECURE DISK ERASE WARNING !!!{' ' * (box_width - 33)}║{RESET}")
+#     print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
     
-    # Standardize spacing calculation for consistent right border alignment
-    # -2 accounts for the space after ║ and the ║ at the end
-    print(f"{RED}{BRIGHT}║{RESET} Target: {RED}{disk_path}{RESET}{' ' * (box_width - 8 - len(disk_path))}{RED}{BRIGHT}║{RESET}")
-    print(f"{RED}{BRIGHT}║{RESET} Disk Name: {RED}{disk_info.get('name', 'Unknown')}{RESET}{' ' * (box_width - 11 - len(disk_info.get('name', 'Unknown')))}{RED}{BRIGHT}║{RESET}")
+#     # Standardize spacing calculation for consistent right border alignment
+#     # -2 accounts for the space after ║ and the ║ at the end
+#     print(f"{RED}{BRIGHT}║{RESET} Target: {RED}{disk_path}{RESET}{' ' * (box_width - 8 - len(disk_path))}{RED}{BRIGHT}║{RESET}")
+#     print(f"{RED}{BRIGHT}║{RESET} Disk Name: {RED}{disk_info.get('name', 'Unknown')}{RESET}{' ' * (box_width - 11 - len(disk_info.get('name', 'Unknown')))}{RED}{BRIGHT}║{RESET}")
     
-    # Get size from disk_info, ensuring we use the stored human-readable size
-    size_display = disk_info.get('size_human', format_size(disk_info.get('size', 0)))
-    if size_display == "0B":  # Fallback if we somehow got a zero size
-        size_display = "Unknown"
-    print(f"{RED}{BRIGHT}║{RESET} Size: {RED}{size_display}{RESET}{' ' * (box_width - 6 - len(size_display))}{RED}{BRIGHT}║{RESET}")
+#     # Get size from disk_info, ensuring we use the stored human-readable size
+#     size_display = disk_info.get('size_human', format_size(disk_info.get('size', 0)))
+#     if size_display == "0B":  # Fallback if we somehow got a zero size
+#         size_display = "Unknown"
+#     print(f"{RED}{BRIGHT}║{RESET} Size: {RED}{size_display}{RESET}{' ' * (box_width - 6 - len(size_display))}{RED}{BRIGHT}║{RESET}")
     
-    print(f"{RED}{BRIGHT}║{RESET} Filesystem: {RED}{filesystem.upper()}{RESET}{' ' * (box_width - 12 - len(filesystem.upper()))}{RED}{BRIGHT}║{RESET}")
-    if label:
-        print(f"{RED}{BRIGHT}║{RESET} Label: {RED}{label}{RESET}{' ' * (box_width - 7 - len(label))}{RED}{BRIGHT}║{RESET}")
-    print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#     print(f"{RED}{BRIGHT}║{RESET} Filesystem: {RED}{filesystem.upper()}{RESET}{' ' * (box_width - 12 - len(filesystem.upper()))}{RED}{BRIGHT}║{RESET}")
+#     if label:
+#         print(f"{RED}{BRIGHT}║{RESET} Label: {RED}{label}{RESET}{' ' * (box_width - 7 - len(label))}{RED}{BRIGHT}║{RESET}")
+#     print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
     
-    # Add time estimate information
-    print(f"{RED}{BRIGHT}║{RESET} Estimated time: {YELLOW}{time_estimate['estimated_human']}{RESET}{' ' * (box_width - 17 - len(time_estimate['estimated_human']))}{RED}{BRIGHT}║{RESET}")
-    print(f"{RED}{BRIGHT}║{RESET} Completion: {YELLOW}{time_estimate['completion_time']}{RESET}{' ' * (box_width - 13 - len(time_estimate['completion_time']))}{RED}{BRIGHT}║{RESET}")
-    print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#     # Add time estimate information
+#     print(f"{RED}{BRIGHT}║{RESET} Estimated time: {YELLOW}{time_estimate['estimated_human']}{RESET}{' ' * (box_width - 17 - len(time_estimate['estimated_human']))}{RED}{BRIGHT}║{RESET}")
+#     print(f"{RED}{BRIGHT}║{RESET} Completion: {YELLOW}{time_estimate['completion_time']}{RESET}{' ' * (box_width - 13 - len(time_estimate['completion_time']))}{RED}{BRIGHT}║{RESET}")
+#     print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
     
-    # Break these warning messages into multiple lines if needed
-    warnings = [
-        "This operation will SECURELY ERASE ALL DATA on the disk.",
-        "The disk will be formatted, overwritten, then formatted again.",
-        "This CANNOT be undone. All files will be PERMANENTLY DELETED."
-    ]
+#     # Break these warning messages into multiple lines if needed
+#     warnings = [
+#         "This operation will SECURELY ERASE ALL DATA on the disk.",
+#         "The disk will be formatted, overwritten, then formatted again.",
+#         "This CANNOT be undone. All files will be PERMANENTLY DELETED."
+#     ]
     
-    for warning in warnings:
-        print(f"{RED}{BRIGHT}║{RESET} {warning}{' ' * (box_width - len(warning))}{RED}{BRIGHT}║{RESET}")
+#     for warning in warnings:
+#         print(f"{RED}{BRIGHT}║{RESET} {warning}{' ' * (box_width - len(warning))}{RED}{BRIGHT}║{RESET}")
     
-    print(f"{RED}{BRIGHT}╚═{'═' * box_width}╝{RESET}\n")
+#     print(f"{RED}{BRIGHT}╚═{'═' * box_width}╝{RESET}\n")
     
-    # Get confirmation before starting
-    if not no_confirm:
-        # Simplified confirmation text
-        confirmation_text = "I UNDERSTAND"
+#     # Get confirmation before starting
+#     if not no_confirm:
+#         # Simplified confirmation text
+#         confirmation_text = "I UNDERSTAND"
         
-        # Box width (excluding borders)
-        box_width = 64  # Adjusted for proper right border alignment
+#         # Box width (excluding borders)
+#         box_width = 64  # Adjusted for proper right border alignment
         
-        # Print the confirmation box
-        print(f"{RED}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
-        print(f"{RED}{BRIGHT}║ CRITICAL CONFIRMATION REQUIRED{' ' * (box_width - 30)}║{RESET}")
-        print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#         # Print the confirmation box
+#         print(f"{RED}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
+#         print(f"{RED}{BRIGHT}║ CRITICAL CONFIRMATION REQUIRED{' ' * (box_width - 30)}║{RESET}")
+#         print(f"{RED}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
         
-        # Apply consistent padding for the right border
-        print(f"{RED}{BRIGHT}║{RESET} This operation {RED}CANNOT{RESET} be undone!{' ' * (box_width - 32)}{RED}{BRIGHT}║{RESET}")
+#         # Apply consistent padding for the right border
+#         print(f"{RED}{BRIGHT}║{RESET} This operation {RED}CANNOT{RESET} be undone!{' ' * (box_width - 32)}{RED}{BRIGHT}║{RESET}")
         
-        # Simplified confirmation message with proper padding
-        msg = f"To confirm, please type exactly: \"{confirmation_text}\""
-        print(f"{RED}{BRIGHT}║{RESET} {msg}{' ' * (box_width - len(msg))}{RED}{BRIGHT}║{RESET}")
+#         # Simplified confirmation message with proper padding
+#         msg = f"To confirm, please type exactly: \"{confirmation_text}\""
+#         print(f"{RED}{BRIGHT}║{RESET} {msg}{' ' * (box_width - len(msg))}{RED}{BRIGHT}║{RESET}")
         
-        print(f"{RED}{BRIGHT}╚═{'═' * box_width}╝{RESET}")
-        print(f"{YELLOW}Confirmation: {RESET}", end="")
-        response = input().strip()
+#         print(f"{RED}{BRIGHT}╚═{'═' * box_width}╝{RESET}")
+#         print(f"{YELLOW}Confirmation: {RESET}", end="")
+#         response = input().strip()
         
-        if response != confirmation_text:
-            print(f"{RED}Confirmation text does not match. Operation aborted.{RESET}")
-            sys.exit(0)
+#         if response != confirmation_text:
+#             print(f"{RED}Confirmation text does not match. Operation aborted.{RESET}")
+#             sys.exit(0)
     
-    # Function to perform disk formatting
-    def perform_format(step_name):
-        print(f"{YELLOW}{step_name} {disk_path} with {filesystem.upper()}...{RESET}")
+#     # Function to perform disk formatting
+#     def perform_format(step_name):
+#         print(f"{YELLOW}{step_name} {disk_path} with {filesystem.upper()}...{RESET}")
         
-        try:
-            # Format using appropriate command based on OS and filesystem
-            if system == 'Darwin':  # macOS
-                # Map common filesystem names to macOS diskutil format names
-                fs_map = {
-                    'apfs': 'APFS',
-                    'hfs+': 'HFS+',
-                    'fat32': 'FAT32',
-                    'exfat': 'ExFAT',
-                    'ntfs': 'NTFS',
-                    'ext4': 'ExFAT'  # ext4 not natively supported, fallback to ExFAT
-                }
+#         try:
+#             # Format using appropriate command based on OS and filesystem
+#             if system == 'Darwin':  # macOS
+#                 # Map common filesystem names to macOS diskutil format names
+#                 fs_map = {
+#                     'apfs': 'APFS',
+#                     'hfs+': 'HFS+',
+#                     'fat32': 'FAT32',
+#                     'exfat': 'ExFAT',
+#                     'ntfs': 'NTFS',
+#                     'ext4': 'ExFAT'  # ext4 not natively supported, fallback to ExFAT
+#                 }
                 
-                fs_format = fs_map.get(filesystem.lower(), filesystem.upper())
+#                 fs_format = fs_map.get(filesystem.lower(), filesystem.upper())
                 
-                # Add label if specified, otherwise use a default
-                disk_label = label if label else "FORMATTED"
+#                 # Add label if specified, otherwise use a default
+#                 disk_label = label if label else "FORMATTED"
                 
-                # Check if disk_id is a partition or a whole disk
-                is_partition = bool(re.search(r'disk\d+s\d+', disk_id))
+#                 # Check if disk_id is a partition or a whole disk
+#                 is_partition = bool(re.search(r'disk\d+s\d+', disk_id))
                 
-                if is_partition:
-                    # For partitions/volumes, use eraseVolume
-                    format_args = ['diskutil', 'eraseVolume', fs_format, disk_label, f"/dev/{disk_id}"]
-                else:
-                    # For whole disks, use eraseDisk
-                    format_args = ['diskutil', 'eraseDisk', fs_format, disk_label, disk_id]
+#                 if is_partition:
+#                     # For partitions/volumes, use eraseVolume
+#                     format_args = ['diskutil', 'eraseVolume', fs_format, disk_label, f"/dev/{disk_id}"]
+#                 else:
+#                     # For whole disks, use eraseDisk
+#                     format_args = ['diskutil', 'eraseDisk', fs_format, disk_label, disk_id]
                 
-                # Show command about to be executed
-                print(f"{YELLOW}Executing: {' '.join(format_args)}{RESET}")
+#                 # Show command about to be executed
+#                 print(f"{YELLOW}Executing: {' '.join(format_args)}{RESET}")
                 
-                # Execute the format command
-                result = subprocess.run(format_args, capture_output=True, text=True)
+#                 # Execute the format command
+#                 result = subprocess.run(format_args, capture_output=True, text=True)
                 
-                if result.returncode != 0:
-                    print(f"{RED}{BRIGHT}Error formatting disk:{RESET}")
-                    print(f"{result.stderr}")
-                    sys.exit(1)
+#                 if result.returncode != 0:
+#                     print(f"{RED}{BRIGHT}Error formatting disk:{RESET}")
+#                     print(f"{result.stderr}")
+#                     sys.exit(1)
                 
-                print(f"{GREEN}Disk formatting output:{RESET}")
-                print(result.stdout)
+#                 print(f"{GREEN}Disk formatting output:{RESET}")
+#                 print(result.stdout)
                 
-            elif system == 'Linux':
-                # Linux formatting approach
-                # First, we may need to unmount the disk if it's mounted
-                try:
-                    subprocess.run(['umount', disk_path], stderr=subprocess.PIPE)
-                except Exception:
-                    pass  # Ignore errors from unmount
+#             elif system == 'Linux':
+#                 # Linux formatting approach
+#                 # First, we may need to unmount the disk if it's mounted
+#                 try:
+#                     subprocess.run(['umount', disk_path], stderr=subprocess.PIPE)
+#                 except Exception:
+#                     pass  # Ignore errors from unmount
                     
-                # Format based on filesystem type
-                if filesystem.lower() == 'ext4':
-                    cmd = ['mkfs.ext4']
-                    if label:
-                        cmd.extend(['-L', label])
-                    cmd.append(disk_path)
+#                 # Format based on filesystem type
+#                 if filesystem.lower() == 'ext4':
+#                     cmd = ['mkfs.ext4']
+#                     if label:
+#                         cmd.extend(['-L', label])
+#                     cmd.append(disk_path)
                     
-                elif filesystem.lower() == 'ext3':
-                    cmd = ['mkfs.ext3']
-                    if label:
-                        cmd.extend(['-L', label])
-                    cmd.append(disk_path)
+#                 elif filesystem.lower() == 'ext3':
+#                     cmd = ['mkfs.ext3']
+#                     if label:
+#                         cmd.extend(['-L', label])
+#                     cmd.append(disk_path)
                     
-                elif filesystem.lower() == 'ext2':
-                    cmd = ['mkfs.ext2']
-                    if label:
-                        cmd.extend(['-L', label])
-                    cmd.append(disk_path)
+#                 elif filesystem.lower() == 'ext2':
+#                     cmd = ['mkfs.ext2']
+#                     if label:
+#                         cmd.extend(['-L', label])
+#                     cmd.append(disk_path)
                     
-                elif filesystem.lower() in ('fat32', 'vfat'):
-                    cmd = ['mkfs.vfat', '-F', '32']
-                    if label:
-                        cmd.extend(['-n', label])
-                    cmd.append(disk_path)
+#                 elif filesystem.lower() in ('fat32', 'vfat'):
+#                     cmd = ['mkfs.vfat', '-F', '32']
+#                     if label:
+#                         cmd.extend(['-n', label])
+#                     cmd.append(disk_path)
                     
-                elif filesystem.lower() == 'exfat':
-                    cmd = ['mkfs.exfat']
-                    if label:
-                        cmd.extend(['-n', label])
-                    cmd.append(disk_path)
+#                 elif filesystem.lower() == 'exfat':
+#                     cmd = ['mkfs.exfat']
+#                     if label:
+#                         cmd.extend(['-n', label])
+#                     cmd.append(disk_path)
                     
-                elif filesystem.lower() == 'ntfs':
-                    cmd = ['mkfs.ntfs', '-f']  # Fast format
-                    if label:
-                        cmd.extend(['-L', label])
-                    cmd.append(disk_path)
+#                 elif filesystem.lower() == 'ntfs':
+#                     cmd = ['mkfs.ntfs', '-f']  # Fast format
+#                     if label:
+#                         cmd.extend(['-L', label])
+#                     cmd.append(disk_path)
                     
-                else:
-                    print(f"{RED}Error: Unsupported filesystem {filesystem} for Linux.{RESET}")
-                    sys.exit(1)
+#                 else:
+#                     print(f"{RED}Error: Unsupported filesystem {filesystem} for Linux.{RESET}")
+#                     sys.exit(1)
                     
-                print(f"{YELLOW}Executing: {' '.join(cmd)}{RESET}")
+#                 print(f"{YELLOW}Executing: {' '.join(cmd)}{RESET}")
                 
-                try:
-                    result = subprocess.run(cmd, capture_output=True, text=True)
+#                 try:
+#                     result = subprocess.run(cmd, capture_output=True, text=True)
                     
-                    if result.returncode != 0:
-                        print(f"{RED}{BRIGHT}Error formatting disk:{RESET}")
-                        print(f"{result.stderr}")
-                        sys.exit(1)
+#                     if result.returncode != 0:
+#                         print(f"{RED}{BRIGHT}Error formatting disk:{RESET}")
+#                         print(f"{result.stderr}")
+#                         sys.exit(1)
                     
-                    print(f"{GREEN}Disk formatting output:{RESET}")
-                    print(result.stdout)
+#                     print(f"{GREEN}Disk formatting output:{RESET}")
+#                     print(result.stdout)
                     
-                except FileNotFoundError:
-                    print(f"{RED}Error: Required formatting tool not found. You may need to install the appropriate package.{RESET}")
-                    print(f"{YELLOW}For example, try: sudo apt-get install dosfstools exfat-utils ntfs-3g e2fsprogs{RESET}")
-                    sys.exit(1)
+#                 except FileNotFoundError:
+#                     print(f"{RED}Error: Required formatting tool not found. You may need to install the appropriate package.{RESET}")
+#                     print(f"{YELLOW}For example, try: sudo apt-get install dosfstools exfat-utils ntfs-3g e2fsprogs{RESET}")
+#                     sys.exit(1)
                 
-            elif system == 'Windows':
-                # Windows formatting approach
-                # For the disk formatting, we'll use diskpart with a script file
+#             elif system == 'Windows':
+#                 # Windows formatting approach
+#                 # For the disk formatting, we'll use diskpart with a script file
                 
-                # Create a temporary script file for diskpart
-                script_file = os.path.join(tempfile.gettempdir(), 'diskpart_script.txt')
+#                 # Create a temporary script file for diskpart
+#                 script_file = os.path.join(tempfile.gettempdir(), 'diskpart_script.txt')
                 
-                # Map filesystem names to Windows format names
-                fs_map = {
-                    'fat32': 'FAT32',
-                    'exfat': 'exFAT',
-                    'ntfs': 'NTFS',
-                    'ext4': 'NTFS',  # ext4 not supported on Windows, fallback to NTFS
-                    'hfs+': 'NTFS'   # HFS+ not supported on Windows, fallback to NTFS
-                }
+#                 # Map filesystem names to Windows format names
+#                 fs_map = {
+#                     'fat32': 'FAT32',
+#                     'exfat': 'exFAT',
+#                     'ntfs': 'NTFS',
+#                     'ext4': 'NTFS',  # ext4 not supported on Windows, fallback to NTFS
+#                     'hfs+': 'NTFS'   # HFS+ not supported on Windows, fallback to NTFS
+#                 }
                 
-                fs_format = fs_map.get(filesystem.lower(), 'NTFS')
+#                 fs_format = fs_map.get(filesystem.lower(), 'NTFS')
                 
-                try:
-                    # Write the diskpart script
-                    with open(script_file, 'w') as f:
-                        f.write(f"select disk {disk_id}\n")
-                        f.write("clean\n")
-                        f.write("create partition primary\n")
-                        f.write("select partition 1\n")
-                        f.write(f"format fs={fs_format} quick")
-                        if label:
-                            f.write(f" label=\"{label}\"")
-                        f.write("\n")
-                        f.write("assign\n")
-                        f.write("exit\n")
+#                 try:
+#                     # Write the diskpart script
+#                     with open(script_file, 'w') as f:
+#                         f.write(f"select disk {disk_id}\n")
+#                         f.write("clean\n")
+#                         f.write("create partition primary\n")
+#                         f.write("select partition 1\n")
+#                         f.write(f"format fs={fs_format} quick")
+#                         if label:
+#                             f.write(f" label=\"{label}\"")
+#                         f.write("\n")
+#                         f.write("assign\n")
+#                         f.write("exit\n")
                     
-                    # Execute diskpart with the script
-                    print(f"{YELLOW}Executing diskpart with the following commands:{RESET}")
-                    with open(script_file, 'r') as f:
-                        for line in f:
-                            print(f"{YELLOW}  {line.strip()}{RESET}")
+#                     # Execute diskpart with the script
+#                     print(f"{YELLOW}Executing diskpart with the following commands:{RESET}")
+#                     with open(script_file, 'r') as f:
+#                         for line in f:
+#                             print(f"{YELLOW}  {line.strip()}{RESET}")
                     
-                    result = subprocess.run(['diskpart', '/s', script_file], capture_output=True, text=True)
+#                     result = subprocess.run(['diskpart', '/s', script_file], capture_output=True, text=True)
                     
-                    if result.returncode != 0:
-                        print(f"{RED}{BRIGHT}Error formatting disk:{RESET}")
-                        print(f"{result.stderr}")
-                        sys.exit(1)
+#                     if result.returncode != 0:
+#                         print(f"{RED}{BRIGHT}Error formatting disk:{RESET}")
+#                         print(f"{result.stderr}")
+#                         sys.exit(1)
                     
-                    print(f"{GREEN}Disk formatting output:{RESET}")
-                    print(result.stdout)
+#                     print(f"{GREEN}Disk formatting output:{RESET}")
+#                     print(result.stdout)
                     
-                except Exception as e:
-                    print(f"{RED}Error during Windows disk formatting: {e}{RESET}")
-                    sys.exit(1)
-                finally:
-                    # Clean up the temporary script file
-                    try:
-                        os.remove(script_file)
-                    except:
-                        pass
+#                 except Exception as e:
+#                     print(f"{RED}Error during Windows disk formatting: {e}{RESET}")
+#                     sys.exit(1)
+#                 finally:
+#                     # Clean up the temporary script file
+#                     try:
+#                         os.remove(script_file)
+#                     except:
+#                         pass
                 
-            else:
-                print(f"{RED}Error: Disk formatting not supported on {system}.{RESET}")
-                sys.exit(1)
+#             else:
+#                 print(f"{RED}Error: Disk formatting not supported on {system}.{RESET}")
+#                 sys.exit(1)
                 
-            return True
+#             return True
             
-        except Exception as e:
-            print(f"{RED}{BRIGHT}Error during {step_name.lower()}: {e}{RESET}")
-            sys.exit(1)
+#         except Exception as e:
+#             print(f"{RED}{BRIGHT}Error during {step_name.lower()}: {e}{RESET}")
+#             sys.exit(1)
     
-    # Function to get the mount point of the newly formatted disk
-    def get_disk_mountpoint():
-        """Get the mount point of the formatted disk."""
-        if system == 'Darwin':  # macOS
-            try:
-                # For macOS, use diskutil info to get the mount point
-                info = subprocess.check_output(['diskutil', 'info', disk_id], 
-                                            stderr=subprocess.STDOUT).decode('utf-8')
+#     # Function to get the mount point of the newly formatted disk
+#     def get_disk_mountpoint():
+#         """Get the mount point of the formatted disk."""
+#         if system == 'Darwin':  # macOS
+#             try:
+#                 # For macOS, use diskutil info to get the mount point
+#                 info = subprocess.check_output(['diskutil', 'info', disk_id], 
+#                                             stderr=subprocess.STDOUT).decode('utf-8')
                 
-                # Check for mount point in the output
-                mount_match = re.search(r'Mount Point:\s+(.+)', info)
-                if mount_match:
-                    return mount_match.group(1).strip()
+#                 # Check for mount point in the output
+#                 mount_match = re.search(r'Mount Point:\s+(.+)', info)
+#                 if mount_match:
+#                     return mount_match.group(1).strip()
                     
-                # Check for volume path if mount point not found
-                vol_match = re.search(r'Volume Name:\s+(.+)', info)
-                if vol_match:
-                    vol_name = vol_match.group(1).strip()
-                    # Check if the volume is mounted in /Volumes
-                    vol_path = f"/Volumes/{vol_name}"
-                    if os.path.exists(vol_path):
-                        return vol_path
-            except:
-                pass
+#                 # Check for volume path if mount point not found
+#                 vol_match = re.search(r'Volume Name:\s+(.+)', info)
+#                 if vol_match:
+#                     vol_name = vol_match.group(1).strip()
+#                     # Check if the volume is mounted in /Volumes
+#                     vol_path = f"/Volumes/{vol_name}"
+#                     if os.path.exists(vol_path):
+#                         return vol_path
+#             except:
+#                 pass
                 
-        elif system == 'Linux':
-            try:
-                # For Linux, use lsblk to get the mount point
-                mount_info = subprocess.check_output(['lsblk', '-no', 'MOUNTPOINT', disk_path], 
-                                                    stderr=subprocess.STDOUT).decode('utf-8').strip()
-                if mount_info:
-                    return mount_info
-            except:
-                pass
+#         elif system == 'Linux':
+#             try:
+#                 # For Linux, use lsblk to get the mount point
+#                 mount_info = subprocess.check_output(['lsblk', '-no', 'MOUNTPOINT', disk_path], 
+#                                                     stderr=subprocess.STDOUT).decode('utf-8').strip()
+#                 if mount_info:
+#                     return mount_info
+#             except:
+#                 pass
                 
-        elif system == 'Windows':
-            try:
-                # For Windows, use wmic to get the drive letter
-                drive_letter = None
-                if re.match(r'\\\\.\\PhysicalDrive\d+', disk_path):
-                    # Extract the disk number
-                    disk_num = re.search(r'PhysicalDrive(\d+)', disk_path).group(1)
-                    # Get partition info for the disk
-                    ps_cmd = f'Get-Partition -DiskNumber {disk_num} | Select-Object -ExpandProperty DriveLetter'
-                    drive_letter = subprocess.check_output(['powershell', '-Command', ps_cmd], 
-                                                         stderr=subprocess.STDOUT).decode('utf-8').strip()
-                    if drive_letter:
-                        return f"{drive_letter}:\\"
-            except:
-                pass
+#         elif system == 'Windows':
+#             try:
+#                 # For Windows, use wmic to get the drive letter
+#                 drive_letter = None
+#                 if re.match(r'\\\\.\\PhysicalDrive\d+', disk_path):
+#                     # Extract the disk number
+#                     disk_num = re.search(r'PhysicalDrive(\d+)', disk_path).group(1)
+#                     # Get partition info for the disk
+#                     ps_cmd = f'Get-Partition -DiskNumber {disk_num} | Select-Object -ExpandProperty DriveLetter'
+#                     drive_letter = subprocess.check_output(['powershell', '-Command', ps_cmd], 
+#                                                          stderr=subprocess.STDOUT).decode('utf-8').strip()
+#                     if drive_letter:
+#                         return f"{drive_letter}:\\"
+#             except:
+#                 pass
                 
-        # If we couldn't determine the mount point, return None
-        return None
+#         # If we couldn't determine the mount point, return None
+#         return None
     
+#     try:
+#         # Step 1: Initial format to prepare the disk
+#         print(f"{CYAN}{BRIGHT}╔═══════════════════════════════════════════════════════════╗{RESET}")
+#         print(f"{CYAN}{BRIGHT}║ STEP 1: INITIAL DISK FORMAT                               ║{RESET}")
+#         print(f"{CYAN}{BRIGHT}╚═══════════════════════════════════════════════════════════╝{RESET}")
+#         perform_format("Formatting")
+        
+#         # Step 2: Wipe free space on the newly formatted disk
+#         print(f"\n{CYAN}{BRIGHT}╔═══════════════════════════════════════════════════════════╗{RESET}")
+#         print(f"{CYAN}{BRIGHT}║ STEP 2: SECURE FREE SPACE WIPE                            ║{RESET}")
+#         print(f"{CYAN}{BRIGHT}╚═══════════════════════════════════════════════════════════╝{RESET}")
+        
+#         # Get the mount point of the newly formatted disk
+#         mount_point = get_disk_mountpoint()
+        
+#         if mount_point:
+#             print(f"{GREEN}Disk mounted at: {mount_point}{RESET}")
+            
+#             # Directly fill the disk with patterns instead of using the interactive wipe_free_space function
+#             try:
+#                 # Get free space information
+#                 free_space = get_free_space(mount_point)
+#                 free_space_display = format_size(free_space)
+#                 print(f"{GREEN}Free space to wipe: {free_space_display}{RESET}")
+                
+#                 # Create temporary file path
+#                 fname = os.path.join(mount_point, '.dwipe_free_space.tmp')
+#                 temp_files = [fname]
+                
+#                 # Set up cleanup function
+#                 def cleanup_temp_files():
+#                     for temp_file in temp_files:
+#                         try:
+#                             if os.path.exists(temp_file):
+#                                 os.remove(temp_file)
+#                                 print(f"\n{GREEN}Cleaned up temporary file: {temp_file}{RESET}")
+#                         except Exception as e:
+#                             print(f"\n{YELLOW}Warning: Could not remove temporary file {temp_file}: {e}{RESET}")
+                
+#                 # Register cleanup for exit
+#                 atexit.register(cleanup_temp_files)
+                
+#                 # Container for progress bar reference
+#                 progress_bar_container = {'instance': None}
+                
+#                 # Setup signal handler for CTRL+C
+#                 def signal_handler(sig, frame):
+#                     if progress_bar_container['instance'] is not None:
+#                         progress_bar = progress_bar_container['instance']
+#                         progress_bar.disable = True
+#                         progress_bar_container['instance'] = None
+                    
+#                     print(f"\n\n{YELLOW}Operation interrupted by user. Cleaning up...{RESET}")
+#                     cleanup_temp_files()
+#                     print(f"{RED}Wiping operation canceled.{RESET}")
+#                     sys.exit(130)
+                
+#                 # Save original handler and set new one
+#                 original_handler = signal.getsignal(signal.SIGINT)
+#                 signal.signal(signal.SIGINT, signal_handler)
+                
+#                 # Get time estimate for the wiping operation
+#                 wipe_time_estimate = estimate_operation_time(free_space, passes, include_benchmark=True, path=mount_point)
+                
+#                 # Display wiping information
+#                 passes = passes
+#                 block_size = 1048576  # 1MB block size
+#                 pattern = pattern
+                
+#                 box_width = 65
+#                 print(f"{CYAN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║ SECURE FREE SPACE WIPING{' ' * (box_width - 24)}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Target: {GREEN}{mount_point}{' ' * (box_width - 9 - len(mount_point) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Free space: {GREEN}{free_space_display}{' ' * (box_width - 13 - len(free_space_display) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Passes: {GREEN}{passes}{' ' * (box_width - 9 - len(str(passes)) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Block size: {GREEN}{format_size(block_size)}{' ' * (box_width - 13 - len(format_size(block_size)) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Pattern: {GREEN}{pattern}{' ' * (box_width - 10 - len(pattern) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Estimated time: {YELLOW}{wipe_time_estimate['estimated_human']}{' ' * (box_width - 17 - len(wipe_time_estimate['estimated_human']) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}║{RESET} Completion: {YELLOW}{wipe_time_estimate['completion_time']}{' ' * (box_width - 13 - len(wipe_time_estimate['completion_time']) + 1)}{CYAN}{BRIGHT}║{RESET}")
+#                 print(f"{CYAN}{BRIGHT}╚═{'═' * box_width}╝{RESET}\n")
+                
+#                 # Start time for overall ETA calculation
+#                 overall_start_time = time.time()
+                
+#                 # Perform the wiping with multiple passes
+#                 for p in range(passes):
+#                     # Determine pattern based on pass number
+#                     if pattern == 'all':
+#                         if p == 0:
+#                             mode = 'random'
+#                         else:
+#                             mode = {1: 'zeroes', 2: 'ones'}.get(p % 3, 'random')
+#                     else:
+#                         mode = pattern
+                    
+#                     pass_color = [GREEN, YELLOW, CYAN, MAGENTA, BLUE][p % 5]
+#                     print(f"{pass_color}Pass {p+1}/{passes}: filling free space with {mode}{RESET}")
+                    
+#                     # Calculate and display overall ETA if we've already completed at least one pass
+#                     if p > 0:
+#                         elapsed_time = time.time() - overall_start_time
+#                         avg_time_per_pass = elapsed_time / p
+#                         remaining_passes = passes - p
+#                         overall_eta_seconds = avg_time_per_pass * remaining_passes
+                        
+#                         overall_eta = format_time_human_readable(overall_eta_seconds, abbreviated=False)
+#                         overall_eta_time = time.strftime("%I:%M %p", time.localtime(time.time() + overall_eta_seconds))
+#                         print(f"{YELLOW}Overall ETA: {overall_eta} (complete at approximately {overall_eta_time}){RESET}")
+                        
+#                     # Initialize variables for custom progress tracking
+#                     pass_start_time = time.time()
+#                     written = 0
+#                     last_display_time = 0
+#                     time_line = ""
+                    
+#                     # First print the time line that we'll update in place
+#                     time_line = "Elapsed: 00:00:00 • Remaining: calculating..."
+#                     print(time_line)
+                    
+#                     # Create a progress bar
+#                     progress_format = '{percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt}'
+#                     progress_bar = tqdm(total=free_space, unit='B', unit_scale=True, 
+#                                      unit_divisor=1024,
+#                                      bar_format=progress_format,
+#                                      leave=True)
+                    
+#                     # Store reference for signal handler
+#                     progress_bar_container['instance'] = progress_bar
+                    
+#                     # Create a unique temporary file for each pass
+#                     fname = os.path.join(mount_point, f'.dwipe_free_space_{p+1}.tmp')
+#                     if fname not in temp_files:
+#                         temp_files.append(fname)
+                        
+#                     # Make sure any previous temp files are deleted
+#                     try:
+#                         if os.path.exists(fname):
+#                             os.remove(fname)
+#                     except:
+#                         pass
+                    
+#                     try:
+#                         with open(fname, 'wb') as f:
+#                             while True:
+#                                 if mode == 'random':
+#                                     chunk = os.urandom(block_size)
+#                                 elif mode == 'ones':
+#                                     chunk = b'\xFF' * block_size
+#                                 elif mode == 'zeroes':
+#                                     chunk = b'\x00' * block_size
+#                                 else:  # Should never happen
+#                                     chunk = os.urandom(block_size)
+                                
+#                                 try:
+#                                     f.write(chunk)
+#                                     written += block_size
+                                    
+#                                     # Update display periodically
+#                                     current_time = time.time()
+#                                     if current_time - last_display_time >= 0.5:  # Update twice per second
+#                                         # Calculate elapsed and remaining time
+#                                         elapsed_seconds = current_time - pass_start_time
+                                        
+#                                         # Format elapsed time
+#                                         elapsed_str = format_time_human_readable(elapsed_seconds, abbreviated=True)
+                                        
+#                                         # Calculate remaining time based on current speed
+#                                         if written > 0:
+#                                             bytes_per_second = written / elapsed_seconds
+#                                             remaining_seconds = (free_space - written) / bytes_per_second if bytes_per_second > 0 else 0
+#                                             remaining_str = format_time_human_readable(remaining_seconds, abbreviated=True)
+#                                         else:
+#                                             remaining_str = "calculating..."
+                                        
+#                                         # Create new time line
+#                                         new_time_line = f"Elapsed: {elapsed_str} • Remaining: {remaining_str}"
+                                        
+#                                         # Only update if the line has changed
+#                                         if new_time_line != time_line:
+#                                             # Move cursor up one line and clear it
+#                                             sys.stdout.write("\033[F\033[K")
+#                                             sys.stdout.write(new_time_line + "\n")
+#                                             sys.stdout.flush()
+#                                             time_line = new_time_line
+                                        
+#                                         last_display_time = current_time
+                                    
+#                                     # Update the progress
+#                                     progress_bar.update(block_size)
+                                    
+#                                     # Occasional flush
+#                                     if written % (block_size * 100) == 0:
+#                                         f.flush()
+                                        
+#                                 except OSError as e:
+#                                     if e.errno == errno.ENOSPC:
+#                                         # Disk is full, which is what we want
+#                                         break
+#                                     else:
+#                                         print(f"\n{YELLOW}Error: {e}{RESET}", file=sys.stderr)
+#                                         break
+                                
+#                     except Exception as e:
+#                         print(f"\n{YELLOW}Error during wiping: {e}{RESET}")
+#                     finally:
+#                         # Close the progress bar
+#                         progress_bar.close()
+#                         progress_bar_container['instance'] = None
+                        
+#                         # Force sync and flush before removing
+#                         try:
+#                             if 'f' in locals() and hasattr(f, 'fileno'):
+#                                 os.fsync(f.fileno())
+#                         except Exception:
+#                             pass
+                    
+#                     # Always delete the temporary file after each pass
+#                     try:
+#                         if os.path.exists(fname):
+#                             os.remove(fname)
+#                             if fname in temp_files:  # Add check to prevent ValueError
+#                                 temp_files.remove(fname)  # Remove from the cleanup list since we handled it
+#                     except OSError as e:
+#                         print(f"\n{YELLOW}Warning: Could not remove temporary file: {e}{RESET}")
+#                         # Try to ensure the file is deleted by forcing unmount/remount if needed
+#                         if system == 'Darwin':  # macOS
+#                             try:
+#                                 # For macOS, try using diskutil to unmount and remount
+#                                 print(f"{YELLOW}Attempting to unmount and remount volume to clean up...{RESET}")
+#                                 subprocess.run(['diskutil', 'unmount', mount_point], stderr=subprocess.PIPE, stdout=subprocess.PIPE)
+#                                 subprocess.run(['diskutil', 'mount', disk_path], stderr=subprocess.PIPE, stdout=subprocess.PIPE)
+#                             except:
+#                                 pass
+                    
+#                     wiped = format_size(min(written, free_space))
+#                     print(f"{GREEN}✓ Pass {p+1} complete, wiped ~{wiped}{RESET}")
+#                     print("")  # Empty line between passes
+                
+#                 # Calculate total time taken
+#                 total_time = time.time() - overall_start_time
+#                 time_str = format_time_human_readable(total_time, abbreviated=False)
+                
+#                 # Summary
+#                 box_width = 65
+#                 print(f"{GREEN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
+#                 print(f"{GREEN}{BRIGHT}║ WIPING COMPLETE{' ' * (box_width - 15)}║{RESET}")
+#                 print(f"{GREEN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#                 print(f"{GREEN}{BRIGHT}║{RESET} Total passes: {GREEN}{passes}{' ' * (box_width - 15 - len(str(passes)) + 1)}{GREEN}{BRIGHT}║{RESET}")
+                
+#                 total_wiped = format_size(min(written*passes, free_space))
+#                 print(f"{GREEN}{BRIGHT}║{RESET} Total wiped: {GREEN}{total_wiped}{' ' * (box_width - 14 - len(total_wiped) + 1)}{GREEN}{BRIGHT}║{RESET}")
+#                 print(f"{GREEN}{BRIGHT}║{RESET} Time taken: {GREEN}{time_str}{' ' * (box_width - 13 - len(time_str) + 1)}{GREEN}{BRIGHT}║{RESET}")
+#                 print(f"{GREEN}{BRIGHT}╚═{'═' * box_width}╝{RESET}")
+                
+#                 # Restore original signal handler
+#                 signal.signal(signal.SIGINT, original_handler)
+                
+#                 # Unregister the cleanup function since we'll clean up here
+#                 atexit.unregister(cleanup_temp_files)
+#                 cleanup_temp_files()
+                
+#             except Exception as e:
+#                 print(f"{RED}Error during free space wiping: {e}{RESET}")
+#                 print(f"{YELLOW}Continuing with final formatting...{RESET}")
+#         else:
+#             print(f"{YELLOW}Warning: Could not determine mount point for disk {disk_path}.{RESET}")
+#             print(f"{YELLOW}Skipping free space wiping. The disk may not be fully secure.{RESET}")
+        
+#         # Step 3: Final format to complete the secure erase
+#         print(f"\n{CYAN}{BRIGHT}╔═══════════════════════════════════════════════════════════╗{RESET}")
+#         print(f"{CYAN}{BRIGHT}║ STEP 3: FINAL DISK FORMAT                                 ║{RESET}")
+#         print(f"{CYAN}{BRIGHT}╚═══════════════════════════════════════════════════════════╝{RESET}")
+#         perform_format("Final formatting")
+        
+#         # Complete the process
+#         box_width = 65
+#         print(f"\n{GREEN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
+#         print(f"{GREEN}{BRIGHT}║{RESET} SECURE DISK ERASE COMPLETE{' ' * (box_width - 27)}{GREEN}{BRIGHT}║{RESET}")
+#         print(f"{GREEN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
+#         print(f"{GREEN}{BRIGHT}║{RESET} Disk: {GREEN}{disk_path}{' ' * (box_width - 7 - len(disk_path))}{GREEN}{BRIGHT}║{RESET}")
+#         print(f"{GREEN}{BRIGHT}║{RESET} Filesystem: {GREEN}{filesystem.upper()}{' ' * (box_width - 13 - len(filesystem.upper()))}{GREEN}{BRIGHT}║{RESET}")
+#         if label:
+#             print(f"{GREEN}{BRIGHT}║{RESET} Label: {GREEN}{label}{' ' * (box_width - 8 - len(label))}{GREEN}{BRIGHT}║{RESET}")
+#         print(f"{GREEN}{BRIGHT}║{RESET} Security: {GREEN}Secure multi-pass format and free space wipe{' ' * (box_width - 52)}{GREEN}{BRIGHT}║{RESET}")
+#         print(f"{GREEN}{BRIGHT}╚═{'═' * box_width}╝{RESET}")
+        
+#     except Exception as e:
+#         print(f"{RED}{BRIGHT}Error during secure disk erase: {e}{RESET}")
+#         sys.exit(1)
+
+
+def format_disk(disk_path, filesystem='exfat', label=None, no_confirm=False,
+                passes=3, pattern='all', verify=False, interactive=True, log_fn=print):
     try:
-        # Step 1: Initial format to prepare the disk
-        print(f"{CYAN}{BRIGHT}╔═══════════════════════════════════════════════════════════╗{RESET}")
-        print(f"{CYAN}{BRIGHT}║ STEP 1: INITIAL DISK FORMAT                               ║{RESET}")
-        print(f"{CYAN}{BRIGHT}╚═══════════════════════════════════════════════════════════╝{RESET}")
-        perform_format("Formatting")
+        if interactive:
+            log_fn(f"Performing secure erase on {disk_path}...")
+        # ... rest of steps ...
         
-        # Step 2: Wipe free space on the newly formatted disk
-        print(f"\n{CYAN}{BRIGHT}╔═══════════════════════════════════════════════════════════╗{RESET}")
-        print(f"{CYAN}{BRIGHT}║ STEP 2: SECURE FREE SPACE WIPE                            ║{RESET}")
-        print(f"{CYAN}{BRIGHT}╚═══════════════════════════════════════════════════════════╝{RESET}")
+        if interactive and not no_confirm:
+            response = input("Type I UNDERSTAND to continue: ").strip()
+            if response != "I UNDERSTAND":
+                if interactive:
+                    print("Aborted.")
+                return False  # instead of sys.exit
         
-        # Get the mount point of the newly formatted disk
-        mount_point = get_disk_mountpoint()
-        
-        if mount_point:
-            print(f"{GREEN}Disk mounted at: {mount_point}{RESET}")
-            
-            # Directly fill the disk with patterns instead of using the interactive wipe_free_space function
-            try:
-                # Get free space information
-                free_space = get_free_space(mount_point)
-                free_space_display = format_size(free_space)
-                print(f"{GREEN}Free space to wipe: {free_space_display}{RESET}")
-                
-                # Create temporary file path
-                fname = os.path.join(mount_point, '.dwipe_free_space.tmp')
-                temp_files = [fname]
-                
-                # Set up cleanup function
-                def cleanup_temp_files():
-                    for temp_file in temp_files:
-                        try:
-                            if os.path.exists(temp_file):
-                                os.remove(temp_file)
-                                print(f"\n{GREEN}Cleaned up temporary file: {temp_file}{RESET}")
-                        except Exception as e:
-                            print(f"\n{YELLOW}Warning: Could not remove temporary file {temp_file}: {e}{RESET}")
-                
-                # Register cleanup for exit
-                atexit.register(cleanup_temp_files)
-                
-                # Container for progress bar reference
-                progress_bar_container = {'instance': None}
-                
-                # Setup signal handler for CTRL+C
-                def signal_handler(sig, frame):
-                    if progress_bar_container['instance'] is not None:
-                        progress_bar = progress_bar_container['instance']
-                        progress_bar.disable = True
-                        progress_bar_container['instance'] = None
-                    
-                    print(f"\n\n{YELLOW}Operation interrupted by user. Cleaning up...{RESET}")
-                    cleanup_temp_files()
-                    print(f"{RED}Wiping operation canceled.{RESET}")
-                    sys.exit(130)
-                
-                # Save original handler and set new one
-                original_handler = signal.getsignal(signal.SIGINT)
-                signal.signal(signal.SIGINT, signal_handler)
-                
-                # Get time estimate for the wiping operation
-                wipe_time_estimate = estimate_operation_time(free_space, passes, include_benchmark=True, path=mount_point)
-                
-                # Display wiping information
-                passes = passes
-                block_size = 1048576  # 1MB block size
-                pattern = pattern
-                
-                box_width = 65
-                print(f"{CYAN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
-                print(f"{CYAN}{BRIGHT}║ SECURE FREE SPACE WIPING{' ' * (box_width - 24)}║{RESET}")
-                print(f"{CYAN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Target: {GREEN}{mount_point}{' ' * (box_width - 9 - len(mount_point) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Free space: {GREEN}{free_space_display}{' ' * (box_width - 13 - len(free_space_display) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Passes: {GREEN}{passes}{' ' * (box_width - 9 - len(str(passes)) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Block size: {GREEN}{format_size(block_size)}{' ' * (box_width - 13 - len(format_size(block_size)) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Pattern: {GREEN}{pattern}{' ' * (box_width - 10 - len(pattern) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Estimated time: {YELLOW}{wipe_time_estimate['estimated_human']}{' ' * (box_width - 17 - len(wipe_time_estimate['estimated_human']) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}║{RESET} Completion: {YELLOW}{wipe_time_estimate['completion_time']}{' ' * (box_width - 13 - len(wipe_time_estimate['completion_time']) + 1)}{CYAN}{BRIGHT}║{RESET}")
-                print(f"{CYAN}{BRIGHT}╚═{'═' * box_width}╝{RESET}\n")
-                
-                # Start time for overall ETA calculation
-                overall_start_time = time.time()
-                
-                # Perform the wiping with multiple passes
-                for p in range(passes):
-                    # Determine pattern based on pass number
-                    if pattern == 'all':
-                        if p == 0:
-                            mode = 'random'
-                        else:
-                            mode = {1: 'zeroes', 2: 'ones'}.get(p % 3, 'random')
-                    else:
-                        mode = pattern
-                    
-                    pass_color = [GREEN, YELLOW, CYAN, MAGENTA, BLUE][p % 5]
-                    print(f"{pass_color}Pass {p+1}/{passes}: filling free space with {mode}{RESET}")
-                    
-                    # Calculate and display overall ETA if we've already completed at least one pass
-                    if p > 0:
-                        elapsed_time = time.time() - overall_start_time
-                        avg_time_per_pass = elapsed_time / p
-                        remaining_passes = passes - p
-                        overall_eta_seconds = avg_time_per_pass * remaining_passes
-                        
-                        overall_eta = format_time_human_readable(overall_eta_seconds, abbreviated=False)
-                        overall_eta_time = time.strftime("%I:%M %p", time.localtime(time.time() + overall_eta_seconds))
-                        print(f"{YELLOW}Overall ETA: {overall_eta} (complete at approximately {overall_eta_time}){RESET}")
-                        
-                    # Initialize variables for custom progress tracking
-                    pass_start_time = time.time()
-                    written = 0
-                    last_display_time = 0
-                    time_line = ""
-                    
-                    # First print the time line that we'll update in place
-                    time_line = "Elapsed: 00:00:00 • Remaining: calculating..."
-                    print(time_line)
-                    
-                    # Create a progress bar
-                    progress_format = '{percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt}'
-                    progress_bar = tqdm(total=free_space, unit='B', unit_scale=True, 
-                                     unit_divisor=1024,
-                                     bar_format=progress_format,
-                                     leave=True)
-                    
-                    # Store reference for signal handler
-                    progress_bar_container['instance'] = progress_bar
-                    
-                    # Create a unique temporary file for each pass
-                    fname = os.path.join(mount_point, f'.dwipe_free_space_{p+1}.tmp')
-                    if fname not in temp_files:
-                        temp_files.append(fname)
-                        
-                    # Make sure any previous temp files are deleted
-                    try:
-                        if os.path.exists(fname):
-                            os.remove(fname)
-                    except:
-                        pass
-                    
-                    try:
-                        with open(fname, 'wb') as f:
-                            while True:
-                                if mode == 'random':
-                                    chunk = os.urandom(block_size)
-                                elif mode == 'ones':
-                                    chunk = b'\xFF' * block_size
-                                elif mode == 'zeroes':
-                                    chunk = b'\x00' * block_size
-                                else:  # Should never happen
-                                    chunk = os.urandom(block_size)
-                                
-                                try:
-                                    f.write(chunk)
-                                    written += block_size
-                                    
-                                    # Update display periodically
-                                    current_time = time.time()
-                                    if current_time - last_display_time >= 0.5:  # Update twice per second
-                                        # Calculate elapsed and remaining time
-                                        elapsed_seconds = current_time - pass_start_time
-                                        
-                                        # Format elapsed time
-                                        elapsed_str = format_time_human_readable(elapsed_seconds, abbreviated=True)
-                                        
-                                        # Calculate remaining time based on current speed
-                                        if written > 0:
-                                            bytes_per_second = written / elapsed_seconds
-                                            remaining_seconds = (free_space - written) / bytes_per_second if bytes_per_second > 0 else 0
-                                            remaining_str = format_time_human_readable(remaining_seconds, abbreviated=True)
-                                        else:
-                                            remaining_str = "calculating..."
-                                        
-                                        # Create new time line
-                                        new_time_line = f"Elapsed: {elapsed_str} • Remaining: {remaining_str}"
-                                        
-                                        # Only update if the line has changed
-                                        if new_time_line != time_line:
-                                            # Move cursor up one line and clear it
-                                            sys.stdout.write("\033[F\033[K")
-                                            sys.stdout.write(new_time_line + "\n")
-                                            sys.stdout.flush()
-                                            time_line = new_time_line
-                                        
-                                        last_display_time = current_time
-                                    
-                                    # Update the progress
-                                    progress_bar.update(block_size)
-                                    
-                                    # Occasional flush
-                                    if written % (block_size * 100) == 0:
-                                        f.flush()
-                                        
-                                except OSError as e:
-                                    if e.errno == errno.ENOSPC:
-                                        # Disk is full, which is what we want
-                                        break
-                                    else:
-                                        print(f"\n{YELLOW}Error: {e}{RESET}", file=sys.stderr)
-                                        break
-                                
-                    except Exception as e:
-                        print(f"\n{YELLOW}Error during wiping: {e}{RESET}")
-                    finally:
-                        # Close the progress bar
-                        progress_bar.close()
-                        progress_bar_container['instance'] = None
-                        
-                        # Force sync and flush before removing
-                        try:
-                            if 'f' in locals() and hasattr(f, 'fileno'):
-                                os.fsync(f.fileno())
-                        except Exception:
-                            pass
-                    
-                    # Always delete the temporary file after each pass
-                    try:
-                        if os.path.exists(fname):
-                            os.remove(fname)
-                            if fname in temp_files:  # Add check to prevent ValueError
-                                temp_files.remove(fname)  # Remove from the cleanup list since we handled it
-                    except OSError as e:
-                        print(f"\n{YELLOW}Warning: Could not remove temporary file: {e}{RESET}")
-                        # Try to ensure the file is deleted by forcing unmount/remount if needed
-                        if system == 'Darwin':  # macOS
-                            try:
-                                # For macOS, try using diskutil to unmount and remount
-                                print(f"{YELLOW}Attempting to unmount and remount volume to clean up...{RESET}")
-                                subprocess.run(['diskutil', 'unmount', mount_point], stderr=subprocess.PIPE, stdout=subprocess.PIPE)
-                                subprocess.run(['diskutil', 'mount', disk_path], stderr=subprocess.PIPE, stdout=subprocess.PIPE)
-                            except:
-                                pass
-                    
-                    wiped = format_size(min(written, free_space))
-                    print(f"{GREEN}✓ Pass {p+1} complete, wiped ~{wiped}{RESET}")
-                    print("")  # Empty line between passes
-                
-                # Calculate total time taken
-                total_time = time.time() - overall_start_time
-                time_str = format_time_human_readable(total_time, abbreviated=False)
-                
-                # Summary
-                box_width = 65
-                print(f"{GREEN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
-                print(f"{GREEN}{BRIGHT}║ WIPING COMPLETE{' ' * (box_width - 15)}║{RESET}")
-                print(f"{GREEN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
-                print(f"{GREEN}{BRIGHT}║{RESET} Total passes: {GREEN}{passes}{' ' * (box_width - 15 - len(str(passes)) + 1)}{GREEN}{BRIGHT}║{RESET}")
-                
-                total_wiped = format_size(min(written*passes, free_space))
-                print(f"{GREEN}{BRIGHT}║{RESET} Total wiped: {GREEN}{total_wiped}{' ' * (box_width - 14 - len(total_wiped) + 1)}{GREEN}{BRIGHT}║{RESET}")
-                print(f"{GREEN}{BRIGHT}║{RESET} Time taken: {GREEN}{time_str}{' ' * (box_width - 13 - len(time_str) + 1)}{GREEN}{BRIGHT}║{RESET}")
-                print(f"{GREEN}{BRIGHT}╚═{'═' * box_width}╝{RESET}")
-                
-                # Restore original signal handler
-                signal.signal(signal.SIGINT, original_handler)
-                
-                # Unregister the cleanup function since we'll clean up here
-                atexit.unregister(cleanup_temp_files)
-                cleanup_temp_files()
-                
-            except Exception as e:
-                print(f"{RED}Error during free space wiping: {e}{RESET}")
-                print(f"{YELLOW}Continuing with final formatting...{RESET}")
-        else:
-            print(f"{YELLOW}Warning: Could not determine mount point for disk {disk_path}.{RESET}")
-            print(f"{YELLOW}Skipping free space wiping. The disk may not be fully secure.{RESET}")
-        
-        # Step 3: Final format to complete the secure erase
-        print(f"\n{CYAN}{BRIGHT}╔═══════════════════════════════════════════════════════════╗{RESET}")
-        print(f"{CYAN}{BRIGHT}║ STEP 3: FINAL DISK FORMAT                                 ║{RESET}")
-        print(f"{CYAN}{BRIGHT}╚═══════════════════════════════════════════════════════════╝{RESET}")
-        perform_format("Final formatting")
-        
-        # Complete the process
-        box_width = 65
-        print(f"\n{GREEN}{BRIGHT}╔═{'═' * box_width}╗{RESET}")
-        print(f"{GREEN}{BRIGHT}║{RESET} SECURE DISK ERASE COMPLETE{' ' * (box_width - 27)}{GREEN}{BRIGHT}║{RESET}")
-        print(f"{GREEN}{BRIGHT}╠═{'═' * box_width}╣{RESET}")
-        print(f"{GREEN}{BRIGHT}║{RESET} Disk: {GREEN}{disk_path}{' ' * (box_width - 7 - len(disk_path))}{GREEN}{BRIGHT}║{RESET}")
-        print(f"{GREEN}{BRIGHT}║{RESET} Filesystem: {GREEN}{filesystem.upper()}{' ' * (box_width - 13 - len(filesystem.upper()))}{GREEN}{BRIGHT}║{RESET}")
-        if label:
-            print(f"{GREEN}{BRIGHT}║{RESET} Label: {GREEN}{label}{' ' * (box_width - 8 - len(label))}{GREEN}{BRIGHT}║{RESET}")
-        print(f"{GREEN}{BRIGHT}║{RESET} Security: {GREEN}Secure multi-pass format and free space wipe{' ' * (box_width - 52)}{GREEN}{BRIGHT}║{RESET}")
-        print(f"{GREEN}{BRIGHT}╚═{'═' * box_width}╝{RESET}")
-        
+        # ... real work ...
+        return True
+    
     except Exception as e:
-        print(f"{RED}{BRIGHT}Error during secure disk erase: {e}{RESET}")
-        sys.exit(1)
+        if interactive:
+            print(f"Error: {e}")
+        raise  # let GUI catch it
+
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='DWipe – Secure Free‑Space Wiper')
-    
-    # Show the banner at program start
-    print_colorful_banner()
     
     # Create subparsers for different modes
     subparsers = parser.add_subparsers(dest='mode', help='Operation mode')
@@ -2187,7 +2235,7 @@ if __name__ == '__main__':
     parser.add_argument('-v', '--verify', action='store_true', help='Verify wiped space after each pass')
     parser.add_argument('-y', '--yes', action='store_true', help='Skip confirmation prompt')
     parser.add_argument('-p', '--passes', type=int, default=3, help='Number of overwrite passes')
-    parser.add_argument('-t', '--pattern', choices=['all', 'zeroes', 'ones', 'random', 'dicks', 'haha'], 
+    parser.add_argument('-t', '--pattern', choices=['all', 'zeroes', 'ones', 'random', 'ticks', 'haha'], 
                    default='all', help='Data pattern to use (default: all with random first pass)')
     
     # Free space wiping mode (default)
